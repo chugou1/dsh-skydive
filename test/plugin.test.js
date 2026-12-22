@@ -146,13 +146,25 @@ test('exclusive execution and cancellation from stop, disposal and plugin unload
 })
 
 test('short handoff requires explicit opt-in and a matching frame, target and invocation', async () => {
-  for (const override of [{}, { reuseMs: undefined }, { windowId: undefined }, { plan: 'type x' }, { frame: 'old' }]) {
-    const h = harness()
-    const { frame } = await h.call({ op: 'observe', app: 'Fixture' })
-    const r = await h.call({ op: 'act', app: 'Fixture', frame, windowId: 'main',
-      mode: 'background', plan: 'find Increment', reuseMs: 500, ...override })
-    assert.equal(r.metrics.reused, Object.keys(override).length ? 0 : 1)
-    if (override.frame) assert.equal(r.status, 'stale')
+  // Reuse is deliberately limited to 500 ms. Keep the handoff age and its
+  // expiry timer deterministic so a slow Windows CI runner cannot consume the
+  // window between two awaited tool calls.
+  const realNow = performance.now
+  const realSetTimeout = globalThis.setTimeout
+  performance.now = () => 1000
+  globalThis.setTimeout = (callback, ms, ...args) => realSetTimeout(callback, ms + 10000, ...args)
+  try {
+    for (const override of [{}, { reuseMs: undefined }, { windowId: undefined }, { plan: 'type x' }, { frame: 'old' }]) {
+      const h = harness()
+      const { frame } = await h.call({ op: 'observe', app: 'Fixture' })
+      const r = await h.call({ op: 'act', app: 'Fixture', frame, windowId: 'main',
+        mode: 'background', plan: 'find Increment', reuseMs: 500, ...override })
+      assert.equal(r.metrics.reused, Object.keys(override).length ? 0 : 1)
+      if (override.frame) assert.equal(r.status, 'stale')
+    }
+  } finally {
+    performance.now = realNow
+    globalThis.setTimeout = realSetTimeout
   }
 })
 
