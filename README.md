@@ -1,87 +1,65 @@
 # <img src="icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**DeepSeek Harness 的电脑操作加速插件。** 一次工具调用就能填表、保存并核对结果。界面变化时，模型可以边生成下一步指令，边执行已校验的步骤。
+**DeepSeek Harness 的电脑操作加速插件。** 它把有明确边界的批量操作留在一次调用里，并在窗口变化时继续校验。0.4.0 增加 Windows UI Automation 兼容和 `cua_run_code` 批处理快路径。
 
-[English](docs/README.en.md)　·　[安装](docs/installation.md)　·　[操作示例](docs/usage.md)　·　[性能与准确率](BENCHMARK.md)
+[English](docs/README.en.md)　·　[安装](docs/installation.md)　·　[操作示例](docs/usage.md)　·　[Windows 实测](BENCHMARK.md)　·　[不变量与证明](docs/INVARIANTS.md)
 
-> 读完变更单，只迁移本批次已就绪的书签。保留原网址的编号，把新旧编号写回交接单，其他条目保持原样。
+## 实测结果
 
-[![一轮真实的三窗口交接。读取 Writer 清单，修改 4 条 Chrome 书签，写回报告。36 个原生输入，43.15 秒，9 项核验通过。](docs/assets/handover.zh.svg)](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/extended.md)
+在 Windows 11 的真实 WinForms 表单窗口上，以同一组输入、同一个已观察快照做 3 轮交替 A/B：
 
-图中跟踪 4 条书签中的一条，按实测输入时间以 8 倍速回放。[完整结果与失败样本](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/extended.md)
+| 调用方式 | 工具内部耗时中位数 | 观测 | 宿主机程序 | CUA 调用 |
+| --- | ---: | ---: | ---: | ---: |
+| `act`，基线 | 4200.68 ms | 2036.79 ms | 11 个 | 13 次 |
+| `act`，本版 | **3249.16 ms** | **1100.13 ms** | **1 个** | 10 次 |
+| `act` + 显式 `until`，基线 | 4169.60 ms | 2038.85 ms | 11 个 | 13 次 |
+| `act` + 显式 `until`，本版 | 4176.35 ms | 2040.86 ms | **1 个** | 13 次 |
+
+普通 `act` 的中位耗时减少 **22.65%**（中位差值 951.52 ms），读取从 6 次降到 3 次，派发仍是 5 次。这个结果**不是 100 倍**，也没有测模型生成时间。调用者已经用 `until` 指定结束条件时，插件不能跳过逐步观察，实测没有节省时间。[完整分项、原始记录与限制](BENCHMARK.md)
 
 ## 快速开始
 
-选你使用的一端安装 [npm 最新发布版](https://www.npmjs.com/package/dsh-skydive)。Desktop 和 Web 各自管理插件。
-
-**Desktop** 在「插件」页打开「添加插件」旁的菜单，选「安装第三方插件」，输入 `dsh-skydive`，安装后启用插件。
-
-也可以用命令行安装。先打开一次桌面应用，再完全退出。
+在 Desktop 的「插件」页选择「安装第三方插件」，输入 `github:qq123443/dsh-skydive`。也可以在完全退出对应客户端后使用 DSH 命令行：
 
 ```sh
-dsh plugin --profile desktop add dsh-skydive
+dsh plugin --profile desktop add github:qq123443/dsh-skydive
+dsh plugin --profile web add github:qq123443/dsh-skydive
 ```
 
-**Web**
+重新打开 DSH，确认 SkyDive 和「自动电脑操作」已启用。新建会话，先调用 `cua_flow` 的 `{"op":"status"}` 检查 `caps.sessionLocked`，再用 `windows` 与 `observe` 选择目标窗口。安装细节见[安装指南](docs/installation.md)。
+
+从源码打包：
 
 ```sh
-dsh plugin --profile web add dsh-skydive
-```
-
-命令行安装后重新打开对应的 DSH。确认插件页的 SkyDive 和「自动电脑操作」均已启用，macOS 已授予 DSH 辅助功能权限。配置好模型后，新建会话检查连接。
-
-> 用 cua_flow 调用 status，告诉我当前操作通道和桌面锁定状态。不要打开应用或输入内容。
-
-看到 `caps.sessionLocked` 为 `false` 后，可以在测试窗口里试一次编辑。
-
-> 在 Chrome 书签管理器中，把唯一的「项目草稿」改名为「项目文档」，网址不变。先预览，等我确认后在后台保存一次，回到列表核对新名称。
-
-找不到 `dsh` 时，可用桌面应用自带的 CLI。0.3.0 新增批量菜单、表格计算和整篇文本替换。[版本差异与安装步骤](docs/installation.md#选择版本)
-
-<details>
-<summary>从源码打包</summary>
-
-```sh
-git clone https://github.com/howtomakeaname/dsh-skydive.git
+git clone https://github.com/qq123443/dsh-skydive.git
 cd dsh-skydive
 npm test
-archive="$(npm pack --silent)"
-printf '%s\n' "$PWD/$archive"
+npm pack
 ```
 
-Desktop 选择上一步输出的文件。Web 用户可在同一终端运行 `dsh plugin --profile web add "$PWD/$archive"`。同一配置内切换版本前先移除旧版。
+## 主要用法
 
-</details>
+- **`apply`**：一次调用修改有明确标签的字段、开关和菜单项；支持最多 6 个同类菜单项。需要确认文字时，未满足条件就停在提交前。
+- **`act`**：校验一个动作计划；在本版可把独立字段的编辑合并读取，并在提交或结束前统一验证。
+- **`task` / `watch`**：让模型边生成指令边执行。窗口变化后重新观察，匹配到 `until` 就停止后续派发。
+- **Windows**：把 UI Automation 的 `Window`、`Edit`、`CheckBox` 等角色归一为插件已有的 `AX*` 方言，保留控件 ID 与字段值。[不变量](docs/INVARIANTS.md)说明合并读与提前停止为什么不会越过验证。
 
-## 怎么省下等待
+## 边界
 
-**已知目标就合并执行。** 修改上面的书签时，`apply` 在一次调用内打开菜单、定位字段、填入新值、回读并保存。字段值不符时停在保存之前。还可以用 `items` 一次核对最多 6 行。[查看调用示例](docs/usage.md)
+- 默认预览；`background` 才在后台派发，系统键鼠的 `drive` 需要批准。预览仍可能把窗口文字交给模型，截图默认关闭。
+- 输入一旦被应用接受就不会因取消而回滚。继续前先[检查回执](docs/reference.md#回执与恢复)。
+- 语音面板仅支持 macOS，Windows 上不启动；其余工具仍可用。
+- 实测范围是一个本地 WinForms 表单、3 轮、无模型请求的 A/B。它不能外推到所有应用或所有任务。别的系统与真实任务还需单独验证。
 
-**界面变化时流式执行。** 把目标和操作边界交给 `task`。模型生成一条完整指令后，插件就能校验并执行。窗口发生变化时重新读取控件，回执满足条件后停止。[查看指令与回执](docs/reference.md)
+## 测试与开发
 
-## 实际快了多少
+```sh
+npm test
+npm pack --dry-run
+```
 
-在本机 DSH 中使用官方 `deepseek-flash`，让 DSH 内置 CUA（`cua_run_code`）和 DSH-SkyDive 开发版（`eaa264b`，`cua_flow`）分别操作 Writer 和 Chrome。**10 组办公任务，Skydive 通过 9 组，内置通过 5 组。** 保存后逐项核对，分别写对 53/58 和 33/58 项。
+测试只使用模拟驱动，不申请桌面权限，不访问在线模型，也不需要旧版 macOS 基准脚本。开发地图见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-| 任务 | DSH 内置 CUA 通过 | DSH-SkyDive 通过 | 双方都成功时的整轮耗时 |
-| --- | ---: | ---: | --- |
-| [双窗口对账、迁移、审计](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md#双窗口) | 5/6 | 6/6 | 5 对中 4 对更快，逐对节省时间的中位数为 **4.63 秒** |
-| [三窗口交接、盘点](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md#三窗口) | 0/4 | 3/4 | 没有共同成功的任务，无法比较 |
+## 来源与声明
 
-双窗口共同通过的 5 对中，首次输入提前 **1.73 秒**，整轮用时缩短 **28.9%**，均为逐对差值或降幅的中位数。早一轮双窗口测试中，Skydive 在 3 对里只快了 1 对。这次也有一次改对书签后漏存报告却回复完成。批量操作请逐个窗口核对保存结果。[计时方法、版本与失败样本](BENCHMARK.md)
-
-## 你可以控制什么
-
-- **执行范围**　省略模式时默认预览。后台执行显式指定 `background`。系统键鼠输入需选择 `drive` 并通过审批。预览也可能将窗口文字交给模型，截图默认关闭。[权限与隐私](docs/reference.md#模式与隐私)
-- **指针与语音**　后台操作通常不移动系统鼠标。DSH 可显示[虚拟指针](docs/configuration.md#虚拟指针)。macOS 的[本地语音面板](docs/voice.md)默认关闭，转写内容确认后才提交。
-- **中断恢复**　用 DSH 停止按钮中断。已发出的输入不会自动撤销，继续前先[检查回执](docs/reference.md#回执与恢复)。
-
-[开发与测试](https://github.com/howtomakeaname/dsh-skydive/blob/main/CONTRIBUTING.md)　·　[高级配置](docs/configuration.md)　·　[反馈问题](https://github.com/howtomakeaname/dsh-skydive/issues)
-
-## 致谢
-
-感谢 ChatGPT 的 **SkyDive** 和 [Freefall](https://github.com/walidboulanouar/freefall) 为本项目的流式电脑操作设计提供灵感。
-
-## 使用限制
-
-**DSH Skydive 仅供研究与学习，不得用于任何商业用途。** 第三方项目及组件遵循各自的许可条款。
+本项目最初基于 [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0，由 qq123443 维护并修改。原项目说明了它受 ChatGPT 的 SkyDive 和 [Freefall](https://github.com/walidboulanouar/freefall) 启发。原项目的声明继续适用：**供研究与学习，不得用于任何商业用途**；第三方组件遵循各自的许可条款。

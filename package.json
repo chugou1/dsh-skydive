@@ -1,26 +1,22 @@
 {
   "name": "dsh-skydive",
-  "version": "0.3.0",
-  "description": "Speed up computer use in DeepSeek Harness by streaming commands and batching actions in an authorized window.",
+  "version": "0.4.0",
+  "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support and a batched cua_run_code fast path.",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/howtomakeaname/dsh-skydive.git"
+    "url": "git+https://github.com/qq123443/dsh-skydive.git"
   },
+  "homepage": "https://github.com/qq123443/dsh-skydive#readme",
+  "bugs": {
+    "url": "https://github.com/qq123443/dsh-skydive/issues"
+  },
+  "author": "qq123443",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "bench:macos": "bash bench/macos.sh",
-    "bench:interaction": "FLOW_SUITE=interaction bash bench/online/run.sh",
-    "bench:online": "bash bench/online/run.sh",
-    "bench:voice": "bash bench/voice/run.sh",
-    "bench:apps": "bash bench/apps/run.sh",
-    "check:office": "FLOW_COMPLEX=1 FLOW_OFFICE_CHECKS=1 bash bench/apps/run.sh",
-    "bench:extended": "FLOW_EXTENDED=1 FLOW_COMPLEX=1 bash bench/apps/run.sh",
-    "bench:office": "FLOW_COMPLEX=1 bash bench/apps/run.sh",
-    "bench:long": "bash bench/long/run.sh"
+    "test": "node --test test/*.test.js"
   },
   "main": "./src/plugin.js",
   "exports": {
@@ -37,16 +33,8 @@
     "locale",
     "icon.svg",
     "BENCHMARK.md",
-    "docs/README.en.md",
-    "docs/assets/first-input.zh.svg",
-    "docs/assets/first-input.en.svg",
-    "docs/assets/handover.zh.svg",
-    "docs/assets/handover.en.svg",
-    "docs/installation.md",
-    "docs/usage.md",
-    "docs/reference.md",
-    "docs/configuration.md",
-    "docs/voice.md"
+    "CONTRIBUTING.md",
+    "docs"
   ],
   "dsh": {
     "bundle": {
@@ -58,10 +46,8 @@
     "deepseek-harness",
     "dsh-plugin",
     "computer-use",
-    "accessibility"
-  ],
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
-  }
+    "accessibility",
+    "windows",
+    "ui-automation"
+  ]
 }

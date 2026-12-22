@@ -1,12 +1,13 @@
 import { checkboxMatches, describe } from './controls.js'
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
+import { normalizeTree } from './windows.js'
 
 export const treeLimits = Object.freeze({ maxElements: 1200, maxDepth: 32 })
 export const expandedLimits = Object.freeze({ maxElements: 4000, maxDepth: 48 })
 const secure = /AXSecureTextField|AXSecureInput|password(?:field| edit)|密码框/i
-const actionable = /^\s*-?\s*\[([\w.:-]+)\]\s+/
-const costly = /\b(send|submit|purchase|pay|buy|checkout|delete|remove|trash|erase|confirm|post|publish|transfer|allow|grant|install|subscribe|share|discard|sign in|password|token|secret)\b|发送|提交|支付|购买|删除|移除|确认|转账|授权|发布|分享|密码|密钥|安装|允许/iu
+const actionable = /^\s*-?\s*\[([\w.:/\-]+)\]\s+/
+export const costly = /\b(send|submit|purchase|pay|buy|checkout|delete|remove|trash|erase|confirm|post|publish|transfer|allow|grant|install|subscribe|share|discard|sign in|password|token|secret)\b|发送|提交|支付|购买|删除|移除|确认|转账|授权|发布|分享|密码|密钥|安装|允许/iu
 const transientRead = /NATIVE_ERROR|AXError|Accessibility read .*failed|AXFocusedWindow|error -2520\d/i
 
 // Reads are idempotent, so a transient accessibility failure can be retried.
@@ -32,7 +33,7 @@ export function indexRows(visible) {
 }
 
 export function summarize(state, image) {
-  const rows = state.tree.split('\n')
+  const rows = normalizeTree(state.tree).split('\n')
   const visible = rows.filter(row => !secure.test(row))
   const tree = visible.join('\n')
   const elements = indexRows(visible)

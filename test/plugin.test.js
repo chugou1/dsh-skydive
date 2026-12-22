@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import vm from 'node:vm'
 import { apply } from '../src/plugin.js'
+import { inlineEligible } from '../src/inline.js'
 import { fixture, output, finish } from './fixture.js'
 
 function harness({ raw = false, planner, config } = {}) {
@@ -409,22 +410,95 @@ test('agent receives only a syntax example after a single observed edit and canc
   assert.equal(h.d.calls.filter(c => c.method === 'click').length, 6)
 })
 
-test('mixed source rows stop a whole batch before opening the target window', async () => {
+function editableForm() {
   const h = harness()
-  const { extendedCase } = await import('../bench/office/extended.js')
-  const { source } = extendedCase('handover', 0)
-  h.d.tree = source.original.map((line, i) => '- [' + i + '] AXTextArea valueWritable=true = "' + line +
-    '" selection=unavailable').join('\n')
-  const observed = await h.call({ op: 'observe', app: 'Source' })
-  assert.ok(observed.columns.includes('Old'))
-  const change = { op: 'apply', app: 'Browser', mode: 'background', path: ['Edit'], submit: 'Save', items: [
-    { menu: 'Delta 124', fields: [['Name', 'Release 409']], until: 'Release 409' },
-    { menu: 'Atlas 121', fields: [['Name', 'Release 403'], ['URL', 'https://example.invalid/live/945']], until: 'Release 403' },
-  ] }
-  const calls = h.d.calls.length
-  await assert.rejects(h.call(change), /Row mismatch in item 2. No input sent/)
-  assert.equal(h.d.calls.length, calls)
-  h.listeners['agent/turn-stopping']({ agent: h.agent })
-  await assert.rejects(h.call(change), /exact visible row/)
-  assert.ok(h.d.calls.length > calls)
+  const d = h.d
+  d.tree = '- [1] AXTextField valueWritable=true "Name" = "Old"\n' +
+    '- [2] AXTextField valueWritable=true "Email" = "old@example.com"\n' +
+    '- [3] AXCheckBox "Notify" = "0"\n- [4] AXButton "Save"'
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    if (method === 'setValue' && params.elementId === '1') d.tree = d.tree.replace('"Old"', JSON.stringify(params.value))
+    if (method === 'setValue' && params.elementId === '2') d.tree = d.tree.replace('"old@example.com"', JSON.stringify(params.value))
+    if (method === 'invoke' && params.elementId === '3') d.tree = d.tree.replace('"Notify" = "0"', '"Notify" = "1"')
+    if (method === 'invoke' && params.elementId === '4') d.tree += '\nSaved: all'
+    return call(method, params, signal)
+  }
+  return { h, d }
+}
+
+test('program path batches independent named edits and verifies all before submitting', async () => {
+  const { h, d } = editableForm()
+  const r = await h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background',
+    plan: 'fill Name = Ada\nfill Email = ada@example.com\ncheck Notify\nfind Save' })
+  assert.equal(r.status, 'dispatched')
+  assert.equal(r.metrics.dispatched, 4)
+  assert.equal(r.metrics.reads, 3)
+  assert.equal(h.programs.length, 1)
+  assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.value), ['Ada', 'ada@example.com'])
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 1)
+})
+
+test('a failed deferred postcondition stops before submit on the next read', async () => {
+  const { h, d } = editableForm()
+  const call = d.call
+  // The first setValue is acknowledged but the application silently rejects it.
+  d.call = async (method, params, signal) => {
+    if (method === 'setValue' && params.elementId === '1') return { dispatched: true }
+    return call(method, params, signal)
+  }
+  const r = await h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background',
+    plan: 'fill Name = Ada\nfill Email = ada@example.com\ncheck Notify\nfind Save' })
+  assert.equal(r.status, 'value-mismatch')
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 0)
+  assert.equal(d.tree.includes('Saved: all'), false)
+})
+
+test('a final deferred edit is verified before a plan can finish without a submit', async () => {
+  const { h, d } = editableForm()
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    if (method === 'setValue' && params.elementId === '1') return { dispatched: true }
+    return call(method, params, signal)
+  }
+  const r = await h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background', plan: 'fill Name = Ada\ndone' })
+  assert.equal(r.status, 'value-mismatch')
+  assert.equal(r.metrics.dispatched, 1)
+})
+
+test('a plan with until never dispatches past an early confirmation', async () => {
+  const { h, d } = editableForm()
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    const value = await call(method, params, signal)
+    if (method === 'setValue' && params.elementId === '1') d.tree += '\n- [5] AXStaticText "Done early"'
+    return value
+  }
+  const r = await h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background', until: 'Done early',
+    plan: 'fill Name = Ada\nfill Email = ada@example.com\nfind Save' })
+  assert.equal(r.status, 'matched')
+  assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.value), ['Ada'])
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 0)
+})
+
+test('the program fast path rejects previews, unattended outputs and risky plan text', () => {
+  const base = { op: 'act', mode: 'background', windowId: 'main', plan: 'fill Name = Ada\ncheck Notify\nsubmit Save' }
+  assert.equal(inlineEligible(base), true)
+  for (const bad of [
+    { ...base, mode: undefined },
+    { ...base, mode: 'preview' },
+    { ...base, vision: true },
+    { ...base, screenOnly: true },
+    { ...base, query: 'Name' },
+    { ...base, mode: 'drive' },
+    { ...base, plan: 'invoke 1' },
+    { ...base, plan: 'fill Name = Ada\npaste hello' },
+    { ...base, plan: 'fill Name = Ada\ndone\nfill Email = a@b.c' },
+  ]) assert.equal(inlineEligible(bad), false, JSON.stringify(bad))
+  for (const word of ['delete', 'submit', 'confirm', '删除', '支付']) {
+    assert.equal(inlineEligible({ ...base, plan: 'fill Name = ' + word }), false, word)
+    assert.equal(inlineEligible({ ...base, plan: 'fill ' + word + ' = Ada' }), false, word)
+  }
+  // until is allowed into the inner runner, where batching is explicitly disabled.
+  assert.equal(inlineEligible({ ...base, until: 'Saved' }), true)
 })

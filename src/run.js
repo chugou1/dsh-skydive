@@ -216,8 +216,40 @@ export async function run(args, driver, signal, stats = metrics()) {
       previous: trace.map(t => t.op),
     }, signal, stats)
     let end, checked = false, acted = false, independent = true
+    const deferred = []
+    // A pending `until` can become true after any edit. Never defer past a
+    // confirmation: the sequential path must be able to stop at that point.
+    const batchEdits = driver.deferEdits === true && !!steps && args.until === undefined
+    const settle = async () => {
+      if (!deferred.length) return
+      const checks = deferred.splice(0)
+      const view = await surface.read()
+      if (checks.some(verify => !verify(view))) return result('value-mismatch')
+      if (confirmed(view)) return result('matched')
+    }
+    const canDefer = (step, view) => {
+      if (!batchEdits || !live || view.incomplete || view.secureFocus || !step.name ||
+          !['fill', 'check', 'uncheck'].includes(step.op) ||
+          step.receipt !== undefined || step.changes !== undefined || now() - view.at > 2500) return false
+      try {
+        const resolved = locate(step, view)
+        if (!resolved) return false
+        const action = resolve(resolved, view, target, mode)
+        if (action.approval) return false
+        const id = action.op.params.elementId
+        return Boolean(id && postcondition(resolved, view, id))
+      } catch { return false }
+    }
     for await (let step of source) {
       signal.throwIfAborted()
+      let deferRead = false
+      if (deferred.length) {
+        deferRead = canDefer(step, surface.view)
+        if (!deferRead) {
+          const settled = await settle()
+          if (settled) return settled
+        }
+      }
       if (isEnd(step)) { end = step.op; break }
       if (trace.length >= limits.lines) throw new Error('Command budget exhausted')
       if (step.op === 'wait' || step.op === 'expect') {
@@ -234,7 +266,7 @@ export async function run(args, driver, signal, stats = metrics()) {
       }
       checked = false
       const named = !!step.name
-      if (live && surface.dirty && (named || step.changes || step.op === 'menu' || step.op === 'find' || ['key', 'type', 'paste'].includes(step.op))) {
+      if (live && surface.dirty && !deferRead && (named || step.changes || step.op === 'menu' || step.op === 'find' || ['key', 'type', 'paste'].includes(step.op))) {
         await surface.read()
         if (confirmed(surface.view)) return result('matched')
       }
@@ -352,10 +384,18 @@ export async function run(args, driver, signal, stats = metrics()) {
       }
       // Never wait for a trailing model response or dispatch a queued step after success.
       if (verify || (!steps && args.until)) {
+        if (batchEdits && verify) {
+          deferred.push(verify)
+          continue
+        }
         const next = await surface.read()
         if (verify && !verify(next)) return result('value-mismatch')
         if (confirmed(next)) return result('matched')
       }
+    }
+    if (deferred.length) {
+      const settled = await settle()
+      if (settled) return settled
     }
     if (!live) return result(mode)
     if (!steps && end === 'refresh' && round + 1 < maxRounds) {

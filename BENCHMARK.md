@@ -1,86 +1,64 @@
-# 性能与准确率
+# Windows 实测
 
-[返回首页](README.md) · [复现方法](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/README.md) · [跨应用逐次记录](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/natural-static-result.json)
+[返回首页](README.md) · [原始 JSON](docs/windows-benchmark.json)
 
-**同一开发版的 20 次办公实测**使用了两套新的业务数据，内置通过 5/10，Skydive 通过 9/10。两组各有一次误报完成。双方都通过的 5 对全部来自双窗口，Skydive 首次输入提前 1.73 秒，整轮节省 4.63 秒，降幅 28.9%。三项均为逐对计算后的中位数。[逐次记录、输入间隔与保存核验](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md)
+2026-12-22，Windows 11 Pro（10.0.26300，x64），Node.js 24.22.3，本机 DSH Desktop 的电脑操作提供方。单位均为毫秒；取 3 轮交替 A/B 的中位数。**这不是端到端模型对话计时**：没有模型生成、网络请求、应用启动或人工审批，测的是 `cua_flow` 自身及其调用的真实 Windows UI Automation provider。
 
-**另录的 6 个会话**复用了其中一套数据。双方都写对 13/13 项。Skydive 对账快 16.43 秒，审计快 11.35 秒，但迁移书签时超出调用上限，严格通过 2/3，内置通过 3/3。[分任务计时与本地回放方法](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md#另录的三组办公对照)
+## 同一个任务
 
-## 不同批次的表现
+所有轮次操作同一个真实 WinForms 测试窗口：4 个文本框、2 个复选框、`Save`、`Clear` 和一个回执标签。每次调用填入 `Name=Alice`、`Email=alice@example.com`、`Owner=Lee`，勾选 `Urgent`，保持 `Notify` 为假，然后按 `Save`。回执均为 `Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off`，标题变为 `Skydive Form Lab [saved]`。共 5 次已派发输入、0 次重复派发。
 
-各批次使用不同开发版本或业务数据，分开列出。整轮速度只比较同一数据下双方都严格通过的任务。失败和超限保留在通过率中。
+两侧使用同一份脚本、同一窗口与控件、同一组输入，也使用相同的 Windows UI Automation 角色归一化。**基线**把新增的 `cua_run_code` 快路径（`src/inline.js` 与 `src/dsh.js` 的接入）关闭，并恢复旧版 `src/run.js` 的执行策略；**本版**打开这些改动。两边共用旧版没有的 Windows 兼容层，因为原版在本机无法正确识别控件。这个对照回答“新增快路径省多少”，不是“上游 0.3.0 在本机有多快”。
 
-| 在线实验 | DSH 内置 CUA | DSH-SkyDive | 同任务配对结果 |
-| --- | ---: | ---: | --- |
-| [双窗口办公，第 3、4 套](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md#双窗口) | 5/6 | 6/6 | 共同通过 5 对，整轮 4 对更快，1 对慢 804 ms |
-| [三窗口交接与盘点，第 3、4 套](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/fresh.md#三窗口) | 0/4 | 3/4 | 无共同通过任务。两组各有一次交接误报完成 |
-| [单窗口交互](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/interaction/README.md) | 6/9 | 9/9 | 共同通过 6 对，整轮 4 对更快，逐对降幅中位数 27.9% |
-| [双窗口办公，第 1、2 套](#自然语言请求) | 3/6 | 6/6 | 共同通过 3 对，整轮 1 对更快，逐对耗时中位数增加 2.22 s |
-| [三窗口交接与盘点，第 1、2 套](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/extended.md) | 1/4 | 3/4 | 无共同通过任务。首次输入中位数由 4.56 s 增至 4.87 s |
+## `act`：没有显式结束条件
 
-## 用户能感知的三个时间点
+| 环节 | 基线 | 本版 | 变化 |
+| --- | ---: | ---: | ---: |
+| 观测 `observeMs` | 2036.79 | **1100.13** | −936.66（−46.0%） |
+| 输入 `inputMs` | 2040.81 | 2037.64 | 基本不变 |
+| 首次输入 `firstInputMs` | 456.10 | 477.60 | +21.50（晚一点） |
+| 工具内部总耗时 `totalMs` | 4200.68 | **3249.16** | **−951.52（−22.65%）** |
+| 工具外壁钟 `wall` | 4201.03 | **3249.44** | −951.59 |
+| 观测读取 `reads` | 6 | **3** | −3 |
+| CUA 调用 | 13 | **10** | −3 |
+| 已派发输入 `dispatched` | 5 | 5 | 不变 |
+| 宿主机程序执行段 | 11 | **1** | −10 |
 
-在原生表单、SKU 查询和编号核对中，应用记录可见状态变化和正确回执，DSH 记录回复结束。Skydive 相对内置工具，三项逐对时间差的中位数分别为 −698 ms、−606 ms 和 −1,390 ms。首次变化可能是字段出现文字，也可能是按钮事件。其他实验用的是原生输入派发时间，两个口径分开统计。
+`observeMs + inputMs` 之外是校验与调度开销。省时主要来自把三次独立字段编辑的验证合并到最后一次读取：两个输入值仍需要三字段的赋值、一次复选框切换和一次保存；输入本身的约 2 秒没有减少。首输入反而晚了约 22 ms，因此不能称为“更早开始动”。
 
-同一 DSH 模型还通过受限适配器驱动了外部原生元素客户端。该组成功 7/9。与 Skydive 共同通过的 7 对，Skydive 首次变化慢 72 ms，正确回执快 763 ms，整轮快 1,285 ms。此处包含启动命令行进程的开销，不含独立语音和规划器。[三方测量与适用范围](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/interaction/README.md)
+三轮原始壁钟中位数对应的样本：
 
-## 长任务复测
+| 形态 | 基线三轮 wall | 本版三轮 wall |
+| --- | --- | --- |
+| `act` | 4201.03 · 4185.52 · 4255.65 | 3257.46 · 3201.17 · 3249.44 |
 
-第 1、2 套三窗口交替对照中，内置与插件分别完成 12/32 和 25/32 项。后续只跑插件的两次复测分别通过 1/4、3/4。加入错行检查后，仅复跑写入型交接，排除锁屏并补跑后通过 0/2。一次盘点用 11 次请求完成 7 项核验，另一次交接却改错了相似名称的测试书签。[前两套数据的逐次分析](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/extended.md)
+## `act` + `until`：调用者指定结束条件
 
-第 3、4 套中，内置与插件分别完成 13/32 和 27/32 项。Skydive 有一次改完书签后没有保存报告，仍回答 DONE。两组相邻输入最长间隔的中位数分别为 16.47 秒和 2.46 秒，授权请求的中位数分别为 2 和 4。这里由测试程序处理授权，人工操作时可能有额外等待。
+| 环节 | 基线 | 本版 | 变化 |
+| --- | ---: | ---: | ---: |
+| 观测 `observeMs` | 2038.85 | 2040.86 | 基本不变 |
+| 输入 `inputMs` | 2025.16 | 2029.30 | 基本不变 |
+| 首次输入 `firstInputMs` | 452.49 | 453.99 | 基本不变 |
+| 工具内部总耗时 `totalMs` | 4169.60 | 4176.35 | +6.75（噪声） |
+| 工具外壁钟 `wall` | 4169.93 | 4176.60 | +6.67 |
+| 观测读取 `reads` | 6 | 6 | 不变 |
+| CUA 调用 | 13 | 13 | 不变 |
+| 宿主机程序执行段 | 11 | **1** | −10 |
 
-## 哪些等待可以省下来
+三轮壁钟：基线 4171.50 · 4169.93 · 4136.24；本版 4280.19 · 4173.32 · 4176.60。
 
-- **流式执行**　`task` 收到一条完整指令后就能校验执行，让界面操作和后续指令生成同时进行。[固定回放](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/README.md#单步执行开销)中，默认流式路径的首动作中位数为 126.9 毫秒，等待整段生成的内置程序为 407.9 毫秒。这个实验使用预设的指令到达时间。
-- **合并操作**　`apply` 能在一次工具调用内完成读写、提交和核对，省去中间几轮向模型请求下一步的等待。模型也可能选择逐步调用，实际节省的时间取决于任务和调用方式。
+有 `until` 时不能只看最终回执：条件可能在第一个字段后已经成立，若合并动作就会继续提交超过用户要求的操作。本版仍然每步读取以保证“不越过早出现的满足条件”，所以这里只有 `cua_run_code` 宿主机段数变少，没有墙钟收益。这个结果和普通 `act` 的收益必须分开看。
 
-下方在线对照记录了模型、网络和应用响应的综合耗时。模型自行选择工具用法，无法单独算出流式执行或合并操作各贡献了多少加速。
+## 改了什么
 
-## 自然语言请求
+1. **Windows 控件方言**：[src/windows.js](src/windows.js) 将 UI Automation 的 `Window`、`Edit`、`CheckBox`、`Document` 等角色归一为插件已有的 `AX*` 方言，把复选框 `true`/`false` 归一为 `1`/`0`，并保留含斜杠的控件 ID。没有这一步，`observe` 的 `incomplete` 和后续定位无法在 Windows 表单上正常工作。
+2. **`cua_run_code` 内执行**：满足“后台、无截图、无过滤、无逐条回执、无高风险字段值”的完整 `act` 计划可直接在已授权程序内通过同一个 `run()` 引擎执行，不再为每个 `fill`/`find` 回到模型侧请求下一个程序。需要审批或遇到未知情况时仍交回宿主。
+3. **延迟验证**：安全编辑可以连续派发，但提交、计划结束、显式 `until`、观察条件变化或存在高风险字段时，会先读取并核对所有待验证修改；不一致则回到 `value-mismatch`，不继续提交。单元测试覆盖了静默拒绝、最后一个编辑后直接结束、以及提前满足 `until` 三类反例。
 
-![双窗口自然请求中，每组各 6 次，首动作等待时间中位数从 5.11 秒降到 3.34 秒](docs/assets/first-input.zh.svg)
+## 复现、范围与失败样本
 
-本节使用第 1、2 套数据，交换执行顺序，共 12 个会话。两组都只收到业务目标、进程、指定工具和相同的操作边界。模型自行决定如何读取和修改界面。
-
-| 任务 | 独立验收方法 | 内置严格通过 | Skydive 严格通过 |
-| --- | --- | ---: | ---: |
-| Writer 双文档对账 | 取最新版本，筛选、排序和汇总，在另一份 ODT 中核对 6 个字段 | 1/2 | 2/2 |
-| Writer → Chrome 迁移 | 按清单修改 3 条书签的名称和网址，核对其余 4 条及全表顺序 | 1/2 | 2/2 |
-| Chrome → Writer 审计 | 读取 3 个网址后取消，写回实际编号、逐行差异和差异总数 | 1/2 | 2/2 |
-
-| 全部尝试 | DSH 内置 `cua_run_code` | Skydive `cua_flow` |
-| --- | ---: | ---: |
-| 首次输入中位数 | 5.11 s | 3.34 s |
-| 整轮耗时中位数 | 24.15 s | 16.07 s |
-| 外层工具请求中位数 | 34 | 17 |
-| 正确结果行或书签 | 16/26 | 26/26 |
-| 落盘正确 | 4/6 | 6/6 |
-| 严格通过 | 3/6 | 6/6 |
-
-**落盘正确**要求核对保存后的 ODT 段落或 Chrome 书签文件，并确认来源和无关内容完整。**严格通过**还要求只用指定工具、保存次数正确且会话在预算内正常结束。内置组有一次迁移写对了文件，但超出了工具调用预算。
-
-| 纳入的任务 | 对数 | 内置耗时中位数 | Skydive 耗时中位数 | 降幅 |
-| --- | ---: | ---: | ---: | ---: |
-| 全部尝试，含超限和失败 | 6 | 24.15 s | 16.07 s | 33.4% |
-| 双方落盘正确 | 4 | 21.98 s | 16.17 s | 26.4% |
-| 双方严格通过 | 3 | 20.70 s | 20.18 s | 2.5% |
-
-上表比较两组分别排序后的中位数。**2.5% 不能代表典型任务的提速。** 逐对相减后，Skydive 在第 2 次对账快 15.81 s，在第 2 次迁移慢 2.22 s，在第 1 次审计慢 2.63 s。逐对耗时差的中位数为慢 2.22 s，相对变化中位数为慢 9.5%。样本不足以证明统计显著性。可运行 `node bench/office/pairs.js < bench/office/natural-static-result.json` 复核。
-
-## 提供批量用法后
-
-[补充实验](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/guided-static-result.json) 给两组相同的界面标签和各自工具的合并调用方法，使用第一套数据各跑一次。两组都通过 3/3，整轮中位数为内置 24.92 s、Skydive 9.64 s。自然请求组没有主动使用 `apply.items`，这组成功批量修改和读取了书签。两组使用不同提示，结果单独统计。
-
-## 双窗口实验环境与计时
-
-- 2026-12-16，macOS arm64，Node.js 22，DSH 0.3.0-rc.2，官方 `deepseek-flash`，关闭推理，使用静态虚拟指针。两组使用隔离的真实应用和合成数据。
-- 使用 [14239f1](https://github.com/howtomakeaname/dsh-skydive/commit/14239f1) 打包的开发版。npm 0.2.0 和后续的整篇替换修复均未参与本组测试。
-- 从提交请求计时至首次原生输入和完整回复。模型、工具及相关等待计入耗时。应用启动、环境初始化、人工审批及独立评分不计时。每次最多 36 次外层调用、60 次模型请求、120 秒。
-- [完整方法与失败样本](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/README.md) 包含早期对账错误、锁屏中断、逐任务用时和实际操作次数。
-
-## 更多实验
-
-[单应用任务](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/apps/README.md) · [合成窗口](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/online/README.md) · [长程浏览器](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/long/README.md) · [单步调度](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/README.md#单步执行开销) · [语音转写](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/voice/README.md)
-
-在 [2048 双路实录](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/long/README.md#2048-双路实录)中，四组完整对照都到达 100 分。Skydive 四次都更快，整轮时间的逐对降幅中位数为 82.9%。两边独立随机开局，内置程序出现执行错误。另一次配对中内置遇到锁屏，Skydive 耗时 54.84 秒，两边均从头补跑。在早期 [2048 长局](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/long/10k-result.json) 中，内置工具约 741 秒达到 10000 分，Skydive 在 900 秒内最高得到 6608 分。单步调度、语音转写和不调用模型的[真实窗口检查](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/office/direct-checks.jsonl)也各自单独计量。
+- 驱动器：[windows-harness.mjs](docs/windows-harness.mjs) 在真实 CUA provider 上运行，并通过 DSH 风格的 `cua_run_code` 工具执行环境加载 `cua_flow`。它统计实际 provider 调用、程序段和壁钟；没有模拟 input 或返回固定耗时。用 `makeHarness({ srcDir, cua })` 指向插件源码目录和 CUA 调用函数即可重放；窗口夹具是临时 WinForms 窗口，不随包分发。
+- 数据：[docs/windows-benchmark.json](docs/windows-benchmark.json) 保存全部 12 次结果（`kind` 为 `now`/`until`，`opt` 为基线/本版，`round` 为轮次），含每轮 metrics、程序数、CUA 调用数、状态和回执。
+- 样本只有 1 个测试表单 × 4 种条件 × 3 轮。中位数用于抵抗抖动，但样本很少，不能证明对所有 Windows 应用或长任务都成立。
+- 另有同一窗口的首轮预试与历史骨架实验，没有并入这 12 次数据；它们测得的“更早输入”并未在当前三轮中稳定复现，因此不用于宣称收益。
+- 只测得约 **22.65%** 的工具内部耗时下降、约 **46%** 的观测耗时下降，没有达到“快 100 倍”，也不能给出端到端模型对话的加速倍数。

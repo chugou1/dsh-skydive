@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
-以下以 0.3.0 为准。与 0.2.0 的差异见[版本对照](installation.md#选择版本)。
+以下以 0.4.0 为准。Windows 支持、`cua_run_code` 快路径与新的实测数字见 [Windows 实测](../BENCHMARK.md)。
 
 ## 操作列表
 
@@ -49,7 +49,7 @@
 {"op":"watch","app":"Projects","windowId":"42","until":"Changes saved","timeoutMs":3000}
 ```
 
-`metrics` 记录插件内部的观测、规划等待、授权、派发和总用时，单位为毫秒。`firstInputMs` 从工具开始执行算起，未派发输入时为空。它与[端到端测试](../BENCHMARK.md)中从用户请求开始计时的首动作不同。
+`metrics` 记录插件内部的观测、规划等待、授权、派发和总用时，单位为毫秒。`firstInputMs` 从工具开始执行算起，未派发输入时为空。这不含模型生成和发送请求的等待，不能当作端到端耗时。[Windows 实测](../BENCHMARK.md)列出了它的原始值。
 
 ```json
 {"op":"history"}

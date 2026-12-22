@@ -1,0 +1,572 @@
+[
+ {
+  "kind": "until",
+  "opt": false,
+  "wall": 4171.5,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 452.49,
+   "observeMs": 2059.73,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2010.03,
+   "totalMs": 4171.18
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 463.31
+   },
+   {
+    "op": "set",
+    "ms": 301.29
+   },
+   {
+    "op": "set",
+    "ms": 289.61
+   },
+   {
+    "op": "invoke",
+    "ms": 576.2
+   },
+   {
+    "op": "find",
+    "ms": 379.65
+   }
+  ],
+  "round": 1
+ },
+ {
+  "kind": "until",
+  "opt": true,
+  "wall": 4280.19,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 456.14,
+   "observeMs": 2152.26,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2021.56,
+   "totalMs": 4279.86,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 461.29
+   },
+   {
+    "op": "set",
+    "ms": 309.61
+   },
+   {
+    "op": "set",
+    "ms": 298.16
+   },
+   {
+    "op": "invoke",
+    "ms": 570.78
+   },
+   {
+    "op": "find",
+    "ms": 381.74
+   }
+  ],
+  "round": 1
+ },
+ {
+  "kind": "now",
+  "opt": false,
+  "wall": 4201.03,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 455.06,
+   "observeMs": 2027.14,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2069.71,
+   "totalMs": 4200.68
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 475.73
+   },
+   {
+    "op": "set",
+    "ms": 309.24
+   },
+   {
+    "op": "set",
+    "ms": 312.56
+   },
+   {
+    "op": "invoke",
+    "ms": 576
+   },
+   {
+    "op": "find",
+    "ms": 396.2
+   }
+  ],
+  "round": 1
+ },
+ {
+  "kind": "now",
+  "opt": true,
+  "wall": 3257.46,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 10,
+   "reads": 3,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 477.6,
+   "observeMs": 1100.13,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2048.9,
+   "totalMs": 3257.08,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 10,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 478.99
+   },
+   {
+    "op": "set",
+    "ms": 317.8
+   },
+   {
+    "op": "set",
+    "ms": 302.02
+   },
+   {
+    "op": "invoke",
+    "ms": 565.2
+   },
+   {
+    "op": "find",
+    "ms": 384.92
+   }
+  ],
+  "round": 1
+ },
+ {
+  "kind": "until",
+  "opt": true,
+  "wall": 4173.32,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 453.99,
+   "observeMs": 2040.86,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2029.3,
+   "totalMs": 4172.93,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 461.64
+   },
+   {
+    "op": "set",
+    "ms": 309.94
+   },
+   {
+    "op": "set",
+    "ms": 296.53
+   },
+   {
+    "op": "invoke",
+    "ms": 575.33
+   },
+   {
+    "op": "find",
+    "ms": 385.87
+   }
+  ],
+  "round": 2
+ },
+ {
+  "kind": "until",
+  "opt": false,
+  "wall": 4169.93,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 460.92,
+   "observeMs": 2038.85,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2025.16,
+   "totalMs": 4169.6
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 465.15
+   },
+   {
+    "op": "set",
+    "ms": 306.83
+   },
+   {
+    "op": "set",
+    "ms": 293.68
+   },
+   {
+    "op": "invoke",
+    "ms": 573.6
+   },
+   {
+    "op": "find",
+    "ms": 385.91
+   }
+  ],
+  "round": 2
+ },
+ {
+  "kind": "now",
+  "opt": true,
+  "wall": 3201.17,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 10,
+   "reads": 3,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 467.06,
+   "observeMs": 1077.61,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2011.39,
+   "totalMs": 3200.82,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 10,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 469.06
+   },
+   {
+    "op": "set",
+    "ms": 293.58
+   },
+   {
+    "op": "set",
+    "ms": 296.73
+   },
+   {
+    "op": "invoke",
+    "ms": 570.25
+   },
+   {
+    "op": "find",
+    "ms": 381.79
+   }
+  ],
+  "round": 2
+ },
+ {
+  "kind": "now",
+  "opt": false,
+  "wall": 4185.52,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 456.1,
+   "observeMs": 2036.79,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2040.81,
+   "totalMs": 4185.25
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 464.21
+   },
+   {
+    "op": "set",
+    "ms": 303.19
+   },
+   {
+    "op": "set",
+    "ms": 307.7
+   },
+   {
+    "op": "invoke",
+    "ms": 575.91
+   },
+   {
+    "op": "find",
+    "ms": 389.81
+   }
+  ],
+  "round": 2
+ },
+ {
+  "kind": "now",
+  "opt": false,
+  "wall": 4255.65,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 532.34,
+   "observeMs": 2102.39,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2026.14,
+   "totalMs": 4255.37
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 473.16
+   },
+   {
+    "op": "set",
+    "ms": 297.36
+   },
+   {
+    "op": "set",
+    "ms": 302.59
+   },
+   {
+    "op": "invoke",
+    "ms": 566.27
+   },
+   {
+    "op": "find",
+    "ms": 386.78
+   }
+  ],
+  "round": 3
+ },
+ {
+  "kind": "now",
+  "opt": true,
+  "wall": 3249.44,
+  "status": "dispatched",
+  "metrics": {
+   "calls": 10,
+   "reads": 3,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 482.57,
+   "observeMs": 1105.11,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2037.64,
+   "totalMs": 3249.16,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 10,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 466.24
+   },
+   {
+    "op": "set",
+    "ms": 296.46
+   },
+   {
+    "op": "set",
+    "ms": 312.7
+   },
+   {
+    "op": "invoke",
+    "ms": 568.24
+   },
+   {
+    "op": "find",
+    "ms": 394.01
+   }
+  ],
+  "round": 3
+ },
+ {
+  "kind": "until",
+  "opt": false,
+  "wall": 4136.24,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 448.78,
+   "observeMs": 2001.73,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2030.84,
+   "totalMs": 4136.02
+  },
+  "programs": 11,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 466.4
+   },
+   {
+    "op": "set",
+    "ms": 304.35
+   },
+   {
+    "op": "set",
+    "ms": 298.33
+   },
+   {
+    "op": "invoke",
+    "ms": 575.01
+   },
+   {
+    "op": "find",
+    "ms": 386.77
+   }
+  ],
+  "round": 3
+ },
+ {
+  "kind": "until",
+  "opt": true,
+  "wall": 4176.6,
+  "status": "matched",
+  "metrics": {
+   "calls": 13,
+   "reads": 6,
+   "reused": 0,
+   "unchanged": 0,
+   "dispatched": 5,
+   "rounds": 1,
+   "firstInputMs": 439.78,
+   "observeMs": 2018.61,
+   "modelWaitMs": 0,
+   "approvalMs": 0,
+   "inputMs": 2057.16,
+   "totalMs": 4176.35,
+   "combined": 1
+  },
+  "programs": 1,
+  "cuaCalls": 13,
+  "title": "Skydive Form Lab [saved]",
+  "receipt": "Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off",
+  "trace": [
+   {
+    "op": "set",
+    "ms": 471.68
+   },
+   {
+    "op": "set",
+    "ms": 304
+   },
+   {
+    "op": "set",
+    "ms": 302.4
+   },
+   {
+    "op": "invoke",
+    "ms": 576.01
+   },
+   {
+    "op": "find",
+    "ms": 403.09
+   }
+  ],
+  "round": 3
+ }
+]

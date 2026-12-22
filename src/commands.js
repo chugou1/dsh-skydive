@@ -34,9 +34,9 @@ export function command(line) {
     return +s
   }
   const id = () => {
-    const bracketed = /^\[([\w.:-]{1,96})\]$/.exec(args[0])
+    const bracketed = /^\[([\w.:/\-]{1,96})\]$/.exec(args[0])
     if (bracketed) return bracketed[1]
-    if (!/^[\w.:-]{1,96}$/.test(args[0] ?? '')) invalid()
+    if (!/^[\w.:/\-]{1,96}$/.test(args[0] ?? '')) invalid()
     return args[0]
   }
   const text = (start = 0) => {

@@ -1,93 +1,38 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { command } from '../src/commands.js'
 import { validate } from '../src/run.js'
 import { validateVoice } from '../src/voice/session.js'
 import { compile } from '../src/workflow.js'
 import { name } from '../src/plugin.js'
-import { report, score } from '../bench/online/report.js'
 
-const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+const root = new URL('../', import.meta.url)
+const read = file => readFileSync(new URL(file, root), 'utf8')
 
 test('package identity, DSH patch and install instructions agree', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.name, name)
+  assert.equal(manifest.version, '0.4.0')
+  assert.equal(manifest.author, 'qq123443')
+  assert.equal(manifest.repository.url, 'git+https://github.com/qq123443/dsh-skydive.git')
+  assert.equal(manifest.homepage, 'https://github.com/qq123443/dsh-skydive#readme')
   assert.ok(read(manifest.dsh.bundle.patch).includes('name: ' + name))
+  assert.ok(!existsSync(new URL('bench/', root)))
+  assert.deepEqual(Object.keys(manifest.scripts), ['test'])
   for (const file of ['README.md', 'docs/README.en.md', 'docs/installation.md']) {
-    const cli = file === 'docs/installation.md' ? '"$DSH"' : 'dsh'
+    const text = read(file)
+    assert.ok(text.includes('github:qq123443/dsh-skydive'), file)
     for (const profile of ['desktop', 'web']) {
-      const command = `${cli} plugin --profile ${profile} add ${name}`
-      assert.ok(read(file).split('\n').includes(command), `${file} missing ${command}`)
+      assert.ok(text.includes(`dsh plugin --profile ${profile} add github:qq123443/dsh-skydive`), file + ' → ' + profile)
     }
   }
-  assert.ok(read('docs/installation.md').includes('npm ' + manifest.version))
-  assert.ok(!manifest.files.includes('bench'))
-  assert.equal(manifest.publishConfig.registry, 'https://registry.npmjs.org/')
-})
-
-test('published benchmark reports recompute from every recorded trial', () => {
-  const files = ['online', 'apps', 'long', 'office'].flatMap(dir =>
-    readdirSync(new URL('../bench/' + dir, import.meta.url)).filter(file => file.endsWith('.json')).map(file => dir + '/' + file))
-  assert.ok(files.length)
-  for (const file of files) {
-    const data = JSON.parse(read('bench/' + file))
-    for (const row of data.rows) {
-      assert.equal(row.success, score(row, row).success)
-      assert.equal(row.firstMs === null, row.inputs.length === 0)
-      assert.ok(row.firstMs <= row.totalMs)
-      if (row.interaction) {
-        const { inputMs, saves } = row.interaction
-        assert.equal(inputMs.length, row.inputs.length)
-        assert.equal(inputMs[0] ?? null, row.firstMs)
-        assert.ok(inputMs.every((ms, i) => ms >= (inputMs[i - 1] ?? 0) && ms <= row.totalMs))
-        assert.equal(saves.destination + saves.browser, row.attempts)
-        if (data.route.tasks.includes('handover') || data.route.tasks.includes('inventory')) {
-          assert.equal(row.completed, row.parts.report + row.parts.bookmarks)
-        } else {
-          assert.equal(saves.browser, 0)
-          assert.equal(data.route.recording, 'windows')
-        }
-        if (row.success) {
-          assert.equal(saves.destination, row.parts ? 1 : row.requiredSaves)
-          assert.equal(row.completed, row.required)
-          assert.ok(row.sourceIntact && row.preserved)
-        }
-      }
-    }
-    const log = ['ROUTE ' + JSON.stringify(data.route), ...data.rows.map(row => 'TRIAL ' + JSON.stringify(row))]
-    assert.deepEqual(report(log.join('\n')), data)
-  }
-})
-
-test('recorded scores distinguish dispatch, acknowledgment, observation and interrupted sessions', () => {
-  const complete = JSON.parse(read('bench/long/recorded-result.json'))
-  const events = read('bench/long/recorded-interruption.jsonl').trim().split('\n').map(line => JSON.parse(line))
-  const { route, startPair } = events[0]
-  const partial = events.slice(1, -1).map(e => e.trial)
-  assert.deepEqual(events.at(-1), { interruption: 'locked', nextPair: startPair + 1 })
-  assert.ok(partial.some(row => row.interruption === 'locked' && !row.success))
-  assert.ok(partial.every(row => row.pair === startPair))
-  assert.throws(() => report(['ROUTE ' + JSON.stringify(route),
-    ...partial.map(row => 'TRIAL ' + JSON.stringify(row))].join('\n')), /Incomplete run/)
-  for (const row of [...complete.rows, ...partial]) {
-    const { hitMs, firstAckMs, previousSampleMs, keys, maxGapMs } = row.recording
-    assert.equal(row.success, score(row, row).success)
-    assert.equal(row.startScore, 0)
-    assert.ok(keys <= row.inputs.length && row.inputs.every(input => input === 'pressKey'))
-    assert.ok(row.firstMs <= firstAckMs && firstAckMs <= row.totalMs)
-    assert.equal(row.score, row.evidence.score)
-    assert.equal(hitMs !== null, row.score >= 100)
-    if (hitMs === null) assert.equal(previousSampleMs, null)
-    else {
-      assert.ok(firstAckMs <= hitMs && hitMs <= row.totalMs)
-      assert.ok(previousSampleMs < hitMs && hitMs - previousSampleMs <= maxGapMs)
-    }
-  }
+  assert.ok(read('docs/installation.md').includes(manifest.version))
 })
 
 test('multiline examples and individual command samples match the public grammar', () => {
-  const docs = ['README.md', ...JSON.parse(read('package.json')).files.filter(f => f.startsWith('docs/') && f.endsWith('.md'))]
+  const docs = ['README.md', 'BENCHMARK.md', 'CONTRIBUTING.md',
+    ...readdirSync(new URL('docs/', root)).filter(file => file.endsWith('.md')).map(file => 'docs/' + file)]
   const covered = new Set()
   for (const path of docs) {
     for (const [, body] of read(path).matchAll(/^```json\n([\s\S]*?)\n```$/gm)) {

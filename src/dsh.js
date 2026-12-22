@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { compact, eligible, restore } from './single.js'
+import { inlineEligible } from './inline.js'
 import { report, run } from './run.js'
 import { treeLimits } from './surface.js'
 import { plannerGrammar } from './commands.js'
@@ -113,7 +114,36 @@ export function createDriver(ctx, exec, route, retained = new Map()) {
       const start = performance.now()
       const handle = retained.get(args.app)
       const steps = !raw && eligible(args, handle)
-      if (!steps) return run(args, this, signal, stats)
+      if (!steps) {
+        if (raw || !inlineEligible(args)) return run(args, this, signal, stats)
+        const url = JSON.stringify(new URL('./inline.js', import.meta.url).href)
+        const request = literal({ args, retained: handle, guard: this.guard })
+        const code = '{const mod=await import(' + url + ').catch(()=>null);' +
+          'inspect(JSON.stringify(mod ? await mod.inline(' + request + ',req=>tools.cua(req)) : {unavailable:true}))}'
+        const response = await program(code, 'Run window plan and verify result', signal)
+        if (response.unavailable) return run(args, this, signal, stats)
+        if (response.stats) Object.assign(stats, response.stats)
+        if (response.review) {
+          const { frame } = response
+          if (!frame) throw new Error('Missing review frame')
+          if (response.appHandle) retained.set(args.app, response.appHandle)
+          const elapsed = performance.now() - start
+          const result = await run({ ...args, frame }, this, signal, stats)
+          if (stats.firstInputMs !== null) stats.firstInputMs += elapsed
+          stats.totalMs = performance.now() - start
+          return { ...result, metrics: report(stats) }
+        }
+        if (!response.result) throw new Error(response.error || 'No verified action result')
+        const { result, snapshot, started } = response
+        if (response.appHandle) retained.set(args.app, response.appHandle)
+        if (this.guard && response.guard) this.guard.key = response.guard.key
+        Object.assign(stats, result.metrics, { combined: 1 })
+        if (stats.firstInputMs !== null) stats.firstInputMs += started - (performance.timeOrigin + start)
+        stats.totalMs = performance.now() - start
+        if (snapshot) this.snapshot.put({ appHandle: response.appHandle ?? handle, windowId: args.windowId },
+          restore(snapshot, result.tree))
+        return { ...result, metrics: report(stats) }
+      }
       const target = { appHandle: handle, windowId: args.windowId }
       const view = this.snapshot.take(target, args, steps)
       const prior = view && view.tree.length <= 12000 ? { tree: view.tree, meta: compact(view) } : undefined

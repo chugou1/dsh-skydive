@@ -1,6 +1,6 @@
 // The provider reports one anonymous AX text area per plain-text paragraph.
 // Only rewrite fully selected paragraphs whose visible values can be verified.
-const area = /^\s*-?\s*\[[\w.:-]+\] AXTextArea\s+/
+const area = /^\s*-?\s*\[[\w.:/\-]+\] AXTextArea\s+/
 const paragraph = /^((?:[\w.:-]+(?:=[\w.:-]+)?\s+)*)= ("(?:[^"\\]|\\.)*") (.*)$/u
 
 function lines(view, selected) {

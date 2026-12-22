@@ -25,4 +25,4 @@
 
 在语音面板或文字 `task` 中，可用「把名称改为北京，然后保存」。这一短句要求可写字段和「保存」按钮的完整名称都唯一。插件在同一次调用里读取、修改、回读、保存并返回末帧，`metrics.localForm` 为 1 时无需额外规划请求。若按钮是「保存并发布」，会在修改前停止。没有独立验收文字时仍可进行最多 4 轮规划，派发成功仍需检查结果。其他自由表述可能使用规划模型。
 
-[查看语音测试及限制](https://github.com/howtomakeaname/dsh-skydive/blob/main/bench/voice/README.md)
+语音面板只在 macOS 提供，Windows 上不会启动本地面板；其余 `cua_flow` 操作不受影响。
