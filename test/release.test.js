@@ -8,7 +8,8 @@ import { compile } from '../src/workflow.js'
 import { name } from '../src/plugin.js'
 
 const root = new URL('../', import.meta.url)
-const read = file => readFileSync(new URL(file, root), 'utf8')
+// A Windows checkout may convert LF to CRLF; the published files keep LF.
+const read = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, '\n')
 
 test('package identity, DSH patch and install instructions agree', () => {
   const manifest = JSON.parse(read('package.json'))

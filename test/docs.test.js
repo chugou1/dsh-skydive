@@ -7,7 +7,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const read = file => readFileSync(root + file, 'utf8')
+const read = file => readFileSync(root + file, 'utf8').replace(/\r\n/g, '\n')
 const project = 'https://github.com/qq123443/dsh-skydive/'
 
 function checkLinks(file, packed) {
