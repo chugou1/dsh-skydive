@@ -45,6 +45,22 @@ window.__ModuleLoader__.load({
       return 0
     }
 
+    // A visible flow cursor is reserved for calls that can actually touch the
+    // screen. `cua_run_code` is also an ordinary JS runner, so inspect its
+    // code for a CUA call instead of treating every call as computer use.
+    function isScreenCall(name, rawArguments) {
+      if (name === 'cua_flow' || name === 'cua') return true
+      if (name !== 'cua_run_code') return false
+      try {
+        const code = JSON.parse(rawArguments ?? '{}').code
+        if (typeof code !== 'string') return false
+        return /\bcua\b\s*(?:\?\.|\(|\.|\[)/.test(code)
+          || /\btools\s*\.\s*cua\b/.test(code)
+      } catch {
+        return false
+      }
+    }
+
     function createFlowEngine(ctx) {
       let nodes = null
       let listOff = null
@@ -53,6 +69,8 @@ window.__ModuleLoader__.load({
       let activeId = null
       let row = null
       let running = false
+      let sessionRunning = false
+      const screenCalls = new Set()
       let seenWindow
       let raf = 0
       let lastFrame = 0
@@ -85,6 +103,7 @@ window.__ModuleLoader__.load({
         binding = null
         seenWindow = undefined
         recent = []
+        screenCalls.clear()
         intensity = 0
         pulse = 0
       }
@@ -95,6 +114,18 @@ window.__ModuleLoader__.load({
           const snapshot = binding?.session?.getSnapshot?.()
           if (typeof snapshot?.running === 'boolean') next = snapshot.running
         } catch {}
+        if (next === sessionRunning) return
+        sessionRunning = next
+        if (!sessionRunning) {
+          screenCalls.clear()
+          recent = []
+          pulse = 0
+        }
+        syncScreen()
+      }
+
+      function syncScreen() {
+        const next = sessionRunning && screenCalls.size > 0
         if (next === running) return
         running = next
         if (!running) {
@@ -102,6 +133,25 @@ window.__ModuleLoader__.load({
           pulse = 0
         }
         ensureFrame()
+      }
+
+      function noteCallEntry(entry) {
+        if (!entry || entry.type !== 'event') return
+        const event = entry.event
+        if (event?.type === 'tool/call') {
+          const data = event.data
+          if (data && isScreenCall(data.name, data.arguments)) screenCalls.add(data.callId)
+        } else if (event?.type === 'tool/result') {
+          const message = event.data?.message
+          const callId = message?.toolCallId ?? message?.source?.callId ?? event.data?.callId
+          if (callId !== undefined) screenCalls.delete(callId)
+        }
+      }
+
+      function scanWindow(windowState) {
+        screenCalls.clear()
+        for (const entry of windowState?.entries ?? []) noteCallEntry(entry)
+        syncScreen()
       }
 
       function bind() {
@@ -121,6 +171,7 @@ window.__ModuleLoader__.load({
         } catch {}
         const first = readWindow()
         seenWindow = first?.revision !== undefined ? 'r' + first.revision : first?.change ?? first
+        scanWindow(first)
       }
 
       function sync() {
@@ -152,9 +203,16 @@ window.__ModuleLoader__.load({
         if (stamp === seenWindow) return
         seenWindow = stamp
         const change = windowState.change
-        if (change?.kind !== 'append') return
-        const at = performance.now()
-        for (const entry of change.entries ?? []) charge(chunkChars(entry), at)
+        if (change?.kind === 'append') {
+          const at = performance.now()
+          for (const entry of change.entries ?? []) {
+            noteCallEntry(entry)
+            charge(chunkChars(entry), at)
+          }
+          syncScreen()
+        } else if (change) {
+          scanWindow(windowState)
+        }
       }
 
       function wireMotion() {
@@ -182,6 +240,8 @@ window.__ModuleLoader__.load({
           return () => {}
         }
         running = false
+        sessionRunning = false
+        screenCalls.clear()
         activeId = null
         row = null
         unbind()
@@ -209,6 +269,8 @@ window.__ModuleLoader__.load({
         activeId = null
         row = null
         running = false
+        sessionRunning = false
+        screenCalls.clear()
         opacity = 0
         intensity = 0
         pulse = 0
@@ -317,7 +379,7 @@ window.__ModuleLoader__.load({
         raf = requestAnimationFrame(tick)
       }
 
-      return { attach, getState: () => ({ state, running, intensity, pulse, opacity, phase, rate: recent.reduce((sum, item) => sum + item.count, 0) }) }
+      return { attach, getState: () => ({ state, running, sessionRunning, screenCalls: screenCalls.size, intensity, pulse, opacity, phase, rate: recent.reduce((sum, item) => sum + item.count, 0) }) }
     }
 
     function apply(ctx) {
@@ -364,7 +426,7 @@ window.__ModuleLoader__.load({
 
     const api = { inject: ['slots', 'sessions'], apply }
     Object.defineProperty(api, '__flow', {
-      value: { createFlowEngine, anchor, positionAt, chunkChars, clamp }, enumerable: false,
+      value: { createFlowEngine, anchor, positionAt, chunkChars, isScreenCall, clamp }, enumerable: false,
     })
     return api
   },

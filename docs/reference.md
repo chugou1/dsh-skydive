@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
-以下以 0.6.0 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)。
+以下以 0.6.1 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)。
 
 ## 操作列表
 
@@ -44,6 +44,10 @@
 - `activate [WINDOW_ID]`（或给 `act` 请求设置 `windowId`）要求该窗口仍属于本次选择的应用；缺少该窗口时返回当前候选 ID。多窗口目标调用定向 `show` 并再次读取 `focusedWindowId`，只有单一可见窗口时使用应用级 `activate`。CUA 本身没有带 `windowId` 的激活原语，因此这里不宣称锁定了任意系统窗口。
 - Windows 上，只有白名单里的普通编辑、应用键允许 `cmd` 归一为 `control`（可带 `shift`）；`cmd+tab`、`cmd+space` 等系统组合直接报错。`win` 是独立修饰键，不映射；其他平台不变。
 - 输入失败时，`metrics.attempted` 记录进入发送路径的次数，`metrics.dispatched` 只记录确认 `dispatched: true` 的次数；反馈可能包含 `1 acknowledged inputs`、`1 unacknowledged attempt` 或两者。未确认尝试不等于没发送；先 `observe` 同一目标，再决定是否重试。
+
+## 0.6.1：流式光标的显示条件
+
+- Web overlay 只在当前主视图有进行中的屏幕操作工具调用时显示：`cua_flow`、`cua`，或 `code` 确实调用 `cua` 的 `cua_run_code`。普通对话、新会话、纯文件或测试脚本以及已经结束的调用不显示；`tool/result` 匹配后再关闭，窗口内容整体替换时按新快照重建活动调用集合。
 
 ## 回执与恢复
 

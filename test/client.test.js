@@ -48,14 +48,14 @@ function nodes() {
   return { root: node(), pointer: node(), glow: node(), sparks: [node(), node(), node()] }
 }
 
-function harness({ reducedMotion = false } = {}) {
+function harness({ reducedMotion = false, entries = [] } = {}) {
   const world = load(reducedMotion)
   const listListeners = new Set()
   const sessionListeners = new Set()
   const eventListeners = new Set()
   let list = { byId: { one: { id: 'one', running: true, retainedBy: { mainView: 1 } } } }
   let session = { running: true }
-  let events = { revision: 1, change: { kind: 'append', entries: [] } }
+  let events = { entries, revision: 1, change: { kind: 'append', entries } }
   const bound = []
   const binding = {
     session: {
@@ -86,7 +86,15 @@ function harness({ reducedMotion = false } = {}) {
     setList(next) { list = next; for (const fn of [...listListeners]) fn() },
     setSession(next) { session = next; for (const fn of [...sessionListeners]) fn() },
     push(entry) {
-      events = { revision: events.revision + 1, change: { kind: 'append', entries: [entry] } }
+      events = {
+        entries: [...events.entries, entry],
+        revision: events.revision + 1,
+        change: { kind: 'append', entries: [entry] },
+      }
+      for (const fn of [...eventListeners]) fn()
+    },
+    replaceEntries(next) {
+      events = { entries: next, revision: events.revision + 1, change: { kind: 'replace', entries: next } }
       for (const fn of [...eventListeners]) fn()
     },
   }
@@ -95,6 +103,22 @@ function harness({ reducedMotion = false } = {}) {
 const chunk = (text, type = 'text-delta') => ({
   type: 'transient',
   event: { type: 'assistant/live-chunk', data: { chunk: { type, text } } },
+})
+
+const call = (name = 'cua_flow', args = {}, callId = 'call-1') => ({
+  type: 'event',
+  event: {
+    type: 'tool/call',
+    data: { turn: 1, step: 1, callId, name, arguments: typeof args === 'string' ? args : JSON.stringify(args) },
+  },
+})
+
+const result = (callId = 'call-1') => ({
+  type: 'event',
+  event: {
+    type: 'tool/result',
+    data: { message: { role: 'tool', toolCallId: callId, source: { kind: 'tool', callId } } },
+  },
 })
 
 test('client exports a slot plugin and counts streamed text, reasoning and tool arguments', () => {
@@ -109,6 +133,14 @@ test('client exports a slot plugin and counts streamed text, reasoning and tool 
   assert.equal(chunkChars({ type: 'event', event: { type: 'assistant/live-chunk' } }), 0)
   assert.equal(chunkChars(chunk('ignored', 'usage')), 0)
   assert.equal(chunkChars(null), 0)
+  const { isScreenCall } = world.api.__flow
+  assert.equal(isScreenCall('cua_flow', '{}'), true)
+  assert.equal(isScreenCall('cua', '{}'), true)
+  assert.equal(isScreenCall('cua_run_code', JSON.stringify({ code: 'const s = await cua.getState({})' })), true)
+  assert.equal(isScreenCall('cua_run_code', JSON.stringify({ code: 'await tools.cua({ method: "getState" })' })), true)
+  assert.equal(isScreenCall('cua_run_code', JSON.stringify({ code: "await readFile('dsh-cua/README.md')" })), false)
+  assert.equal(isScreenCall('cua_run_code', 'not json'), false)
+  assert.equal(isScreenCall('read', '{}'), false)
 })
 
 test('client applies to the root overlay as a non-interactive, accessible decoration', () => {
@@ -127,11 +159,19 @@ test('client applies to the root overlay as a non-interactive, accessible decora
   assert.equal(typeof registered.component, 'function')
 })
 
-test('streamed token volume drives the flow cursor while idle waits show a calm pulse', () => {
+test('only screen-operation tool calls open the flow cursor; ordinary streamed text stays hidden', () => {
   const h = harness()
   assert.deepEqual(h.bound, ['one'])
   h.world.step()
-  assert.equal(h.view.root.attrs['data-shouzhuo-flow'], 'waiting')
+  assert.equal(h.engine.getState().state, 'idle')
+  assert.equal(h.view.root.style.display, 'none')
+  h.push(chunk('ordinary answer'))
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'idle')
+  h.push(call())
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'waiting')
+  assert.equal(h.view.root.style.display, 'block')
   h.push(chunk('x'.repeat(220)))
   h.world.step()
   const active = h.engine.getState()
@@ -146,8 +186,36 @@ test('streamed token volume drives the flow cursor while idle waits show a calm 
   assert.ok(h.engine.getState().intensity < 0.05)
 })
 
-test('stopping the model fades the cursor out and a new turn restarts it', () => {
+test('cua_run_code is gated by its code, and tool/result matching is required to close the operation', () => {
   const h = harness()
+  const code = text => JSON.stringify({ code: text })
+  h.push(call('cua_run_code', code("const fs = await import('node:fs'); await fs.readFile('dsh-cua/README.md')")))
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'idle')
+  h.push(result())
+  h.push(call('cua_run_code', code('await cua.getState({ windowId: "main" })'), 'call-2'))
+  h.world.step()
+  assert.equal(h.engine.getState().running, true)
+  h.push(result('call-1'))
+  h.world.step()
+  assert.equal(h.engine.getState().running, true)
+  h.push(result('call-2'))
+  for (let i = 0; i < 30; i++) h.world.step(50)
+  assert.equal(h.engine.getState().state, 'idle')
+})
+
+test('an active screen call is restored with the window and a session replacement closes it', () => {
+  const h = harness({ entries: [call('cua_flow', {}, 'call-9')] })
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'waiting')
+  h.replaceEntries([])
+  for (let i = 0; i < 30; i++) h.world.step(50)
+  assert.equal(h.engine.getState().state, 'idle')
+})
+
+test('stopping the model fades the cursor out; a new turn stays hidden until a screen call', () => {
+  const h = harness()
+  h.push(call())
   h.world.step()
   h.push(chunk('y'.repeat(600)))
   h.world.step()
@@ -160,12 +228,17 @@ test('stopping the model fades the cursor out and a new turn restarts it', () =>
   assert.equal(h.world.pending(), 0)
   h.setSession({ running: true })
   h.world.step()
+  assert.equal(h.engine.getState().state, 'idle')
+  assert.equal(h.view.root.style.display, 'none')
+  h.push(call('cua_flow', {}, 'call-2'))
+  h.world.step()
   assert.equal(h.engine.getState().state, 'waiting')
   assert.equal(h.view.root.style.display, 'block')
 })
 
 test('reduced motion shows a still pointer and switching the main view rebinds subscriptions', () => {
   const h = harness({ reducedMotion: true })
+  h.push(call())
   h.world.step()
   assert.equal(h.engine.getState().state, 'still')
   assert.match(h.view.pointer.attrs.transform, /rotate\(0\)/)

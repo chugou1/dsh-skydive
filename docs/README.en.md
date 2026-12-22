@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path. Version 0.6.0 adds terminal PTC history for failed and cancelled runs, explicit-window activation, Windows `cmd` shortcut normalization, and separate guidance for acknowledged and unacknowledged inputs.
+**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path. Version 0.6.0 adds terminal PTC history for failed and cancelled runs, explicit-window activation, Windows `cmd` shortcut normalization, and separate guidance for acknowledged and unacknowledged inputs. Version 0.6.1 limits the token-flow cursor to active screen-operation tool calls.
 
 [中文](../README.md) · [Install](installation.md) · [Examples](usage.md) · [Token-flow cursor and pointer](token-flow.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
 
@@ -21,7 +21,7 @@ On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getStat
 
 ## 0.5.0 additions
 
-- **Token-flow cursor:** while a DSH Web session is producing visible output, a Shouzhuo cursor overlay follows the recent visible delta rate. It sends no input, does not move the system pointer, and calls no model. See [the cursor and pointer guide](token-flow.md).
+- **Token-flow cursor:** visible only while the main-view session is executing a screen-operation tool call (`cua_flow`, `cua`, or a `cua_run_code` whose code calls `cua`). A Shouzhuo overlay follows the recent visible delta rate during that call; ordinary conversation, new sessions, file-only scripts and finished calls stay hidden. It sends no input, does not move the system pointer, and calls no model. See [the cursor and pointer guide](token-flow.md).
 - **Bundled `shouzhuo-cursor` skill:** instructions and assets for simulated mouse motion inside existing animations, not operating-system pointer control.
 - **Precise clicking (conditional snapping):** a relative `click` or `hold` without an element ID is snapped to the smallest enabled interactive AX control containing the point only when the view is complete, usable AX rows exist, and the point lies inside their finite rectangles; the trace records `snapped: true`. A title-bar-only tree, missing geometry, text fields or a `screenOnly` canvas keep raw coordinates. `vision: true` adds a screenshot but does not supply missing snapping inputs. Screenshots plus AX are not a universal dual guarantee.
 - **Delayed `task` verification:** a `task` without an explicit `until` can batch verifiable field edits until the next required read or the end. Explicit `until` conditions and incomplete views keep the stepwise policy.
@@ -32,6 +32,10 @@ On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getStat
 - **Explicit window activation:** `activate [WINDOW_ID]`, or activation with `windowId`, first verifies that the window still belongs to the target app. Multi-window targets use a targeted `show` followed by a focus read; only a sole visible window uses app-level `activate`. Invalid window IDs return the current candidate IDs.
 - **Windows key normalization:** only whitelisted ordinary editing/application shortcuts map `cmd` to Windows `control`; system combinations such as `cmd+tab` are rejected, `win` keeps its meaning, and macOS stays unchanged.
 - **Attempted versus dispatched:** failure messages report acknowledged inputs and unacknowledged attempts separately. An unacknowledged attempt may still have been delivered: `observe` the same target's current state before deciding whether to retry, and never replay acknowledged inputs.
+
+## 0.6.1 token-flow visibility fix
+
+- **Only during screen-tool calls:** the overlay is now driven by active `tool/call` / matching `tool/result` entries. `cua_flow`, `cua`, and a `cua_run_code` whose `code` actually invokes `cua` count as screen work; ordinary chat, a fresh session, file/test-only scripts and completed calls do not. It closes on the matching result, session stop, or whole-window replacement and stops scheduling frames after fading out.
 
 ## Install
 
