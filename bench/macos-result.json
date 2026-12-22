@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-16",
+  "host": "DSH 0.3.0-rc.2",
+  "platform": "macOS arm64",
+  "source": "macOS application, scripted DSH model stream",
+  "transport": "cua_run_code",
+  "count": 117,
+  "releases": [
+    50,
+    350
+  ],
+  "fullBytes": 809,
+  "unchangedBytes": 328,
+  "timing": {
+    "directStreamed": {
+      "firstMs": {
+        "n": 12,
+        "p50": 104.7,
+        "p95": 118.2
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 266.2,
+        "p95": 325.9
+      }
+    },
+    "streamed": {
+      "firstMs": {
+        "n": 12,
+        "p50": 125.3,
+        "p95": 133.3
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 292.4,
+        "p95": 476.9
+      }
+    },
+    "buffered": {
+      "firstMs": {
+        "n": 12,
+        "p50": 404.5,
+        "p95": 416.9
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 566.9,
+        "p95": 585.4
+      }
+    },
+    "directLinked": {
+      "firstMs": {
+        "n": 12,
+        "p50": 9.9,
+        "p95": 13.8
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 167,
+        "p95": 192.6
+      }
+    },
+    "directFresh": {
+      "firstMs": {
+        "n": 12,
+        "p50": 50.5,
+        "p95": 84.1
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 207.1,
+        "p95": 240.5
+      }
+    },
+    "flowLinked": {
+      "firstMs": {
+        "n": 12,
+        "p50": 24.7,
+        "p95": 27.5
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 191,
+        "p95": 203
+      }
+    },
+    "builtinRetained": {
+      "firstMs": {
+        "n": 12,
+        "p50": 10.1,
+        "p95": 15.7
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 167.3,
+        "p95": 182.7
+      }
+    },
+    "flowFresh": {
+      "firstMs": {
+        "n": 12,
+        "p50": 66.5,
+        "p95": 70.3
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 233.2,
+        "p95": 239.9
+      }
+    },
+    "builtinFresh": {
+      "firstMs": {
+        "n": 12,
+        "p50": 52.7,
+        "p95": 57
+      },
+      "totalMs": {
+        "n": 12,
+        "p50": 208.9,
+        "p95": 219.4
+      }
+    }
+  }
+}

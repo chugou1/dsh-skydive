@@ -1,0 +1,5 @@
+# Optional overlay for a dedicated Web profile with Computer Use enabled.
+# Native presets get cua in place of cua_run_code. DSH still owns every grant.
+- id: cua-macos
+  config:
+    agentPreset: false

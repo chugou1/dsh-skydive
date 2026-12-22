@@ -1,0 +1,1024 @@
+{
+  "route": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "off",
+    "repetitions": 1,
+    "suite": "office",
+    "pointer": "static",
+    "workflow": true,
+    "tasks": [
+      "ledger",
+      "rollout",
+      "audit"
+    ],
+    "limits": {
+      "tools": 36,
+      "models": 60,
+      "timeout": 120000
+    }
+  },
+  "all": {
+    "builtin": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 3,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 5445,
+        "p90": 9140
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 24916,
+        "p90": 39349
+      },
+      "tools": {
+        "n": 3,
+        "median": 21,
+        "p90": 32
+      },
+      "models": {
+        "n": 3,
+        "median": 23,
+        "p90": 34
+      },
+      "ops": {},
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "pointerEvents": 23
+    },
+    "flow": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 2,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 3152,
+        "p90": 4238
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 9641,
+        "p90": 14348
+      },
+      "tools": {
+        "n": 3,
+        "median": 10,
+        "p90": 15
+      },
+      "models": {
+        "n": 3,
+        "median": 12,
+        "p90": 17
+      },
+      "ops": {
+        "observe": 21,
+        "apply": 7,
+        "act": 3
+      },
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "workflows": {
+        "table": 4,
+        "editItems": 2,
+        "inspectItems": 1
+      },
+      "pointerEvents": 24,
+      "actionModes": {
+        "background": 10
+      }
+    }
+  },
+  "pairedSuccess": {
+    "builtin": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 3,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 5445,
+        "p90": 9140
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 24916,
+        "p90": 39349
+      },
+      "tools": {
+        "n": 3,
+        "median": 21,
+        "p90": 32
+      },
+      "models": {
+        "n": 3,
+        "median": 23,
+        "p90": 34
+      },
+      "ops": {},
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "pointerEvents": 23
+    },
+    "flow": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 2,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 3152,
+        "p90": 4238
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 9641,
+        "p90": 14348
+      },
+      "tools": {
+        "n": 3,
+        "median": 10,
+        "p90": 15
+      },
+      "models": {
+        "n": 3,
+        "median": 12,
+        "p90": 17
+      },
+      "ops": {
+        "observe": 21,
+        "apply": 7,
+        "act": 3
+      },
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "workflows": {
+        "table": 4,
+        "editItems": 2,
+        "inspectItems": 1
+      },
+      "pointerEvents": 24,
+      "actionModes": {
+        "background": 10
+      }
+    }
+  },
+  "pairedCorrect": {
+    "builtin": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 3,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 5445,
+        "p90": 9140
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 24916,
+        "p90": 39349
+      },
+      "tools": {
+        "n": 3,
+        "median": 21,
+        "p90": 32
+      },
+      "models": {
+        "n": 3,
+        "median": 23,
+        "p90": 34
+      },
+      "ops": {},
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "pointerEvents": 23
+    },
+    "flow": {
+      "trials": 3,
+      "successes": 3,
+      "verified": 2,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 3,
+        "median": 3152,
+        "p90": 4238
+      },
+      "totalMs": {
+        "n": 3,
+        "median": 9641,
+        "p90": 14348
+      },
+      "tools": {
+        "n": 3,
+        "median": 10,
+        "p90": 15
+      },
+      "models": {
+        "n": 3,
+        "median": 12,
+        "p90": 17
+      },
+      "ops": {
+        "observe": 21,
+        "apply": 7,
+        "act": 3
+      },
+      "plans": {
+        "n": 3,
+        "median": 0,
+        "p90": 0
+      },
+      "disk": {
+        "correct": 3,
+        "completed": 13,
+        "required": 13,
+        "sourceChanged": 0,
+        "otherItemsChanged": 0
+      },
+      "workflows": {
+        "table": 4,
+        "editItems": 2,
+        "inspectItems": 1
+      },
+      "pointerEvents": 24,
+      "actionModes": {
+        "background": 10
+      }
+    }
+  },
+  "byTask": {
+    "ledger": {
+      "builtin": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 9140,
+          "p90": 9140
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 17674,
+          "p90": 17674
+        },
+        "tools": {
+          "n": 1,
+          "median": 14,
+          "p90": 14
+        },
+        "models": {
+          "n": 1,
+          "median": 16,
+          "p90": 16
+        },
+        "ops": {},
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 6,
+          "required": 6,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "pointerEvents": 1
+      },
+      "flow": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 4238,
+          "p90": 4238
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 5954,
+          "p90": 5954
+        },
+        "tools": {
+          "n": 1,
+          "median": 6,
+          "p90": 6
+        },
+        "models": {
+          "n": 1,
+          "median": 7,
+          "p90": 7
+        },
+        "ops": {
+          "observe": 5,
+          "apply": 1
+        },
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 6,
+          "required": 6,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "workflows": {
+          "table": 3
+        },
+        "pointerEvents": 0,
+        "actionModes": {
+          "background": 1
+        }
+      }
+    },
+    "rollout": {
+      "builtin": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 5445,
+          "p90": 5445
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 39349,
+          "p90": 39349
+        },
+        "tools": {
+          "n": 1,
+          "median": 32,
+          "p90": 32
+        },
+        "models": {
+          "n": 1,
+          "median": 34,
+          "p90": 34
+        },
+        "ops": {},
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 3,
+          "required": 3,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "pointerEvents": 13
+      },
+      "flow": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 0,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 3152,
+          "p90": 3152
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 9641,
+          "p90": 9641
+        },
+        "tools": {
+          "n": 1,
+          "median": 10,
+          "p90": 10
+        },
+        "models": {
+          "n": 1,
+          "median": 12,
+          "p90": 12
+        },
+        "ops": {
+          "observe": 8,
+          "apply": 2
+        },
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 3,
+          "required": 3,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "workflows": {
+          "table": 1,
+          "editItems": 2
+        },
+        "pointerEvents": 15,
+        "actionModes": {
+          "background": 2
+        }
+      }
+    },
+    "audit": {
+      "builtin": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 3996,
+          "p90": 3996
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 24916,
+          "p90": 24916
+        },
+        "tools": {
+          "n": 1,
+          "median": 21,
+          "p90": 21
+        },
+        "models": {
+          "n": 1,
+          "median": 23,
+          "p90": 23
+        },
+        "ops": {},
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 4,
+          "required": 4,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "pointerEvents": 9
+      },
+      "flow": {
+        "trials": 1,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 1,
+          "median": 2097,
+          "p90": 2097
+        },
+        "totalMs": {
+          "n": 1,
+          "median": 14348,
+          "p90": 14348
+        },
+        "tools": {
+          "n": 1,
+          "median": 15,
+          "p90": 15
+        },
+        "models": {
+          "n": 1,
+          "median": 17,
+          "p90": 17
+        },
+        "ops": {
+          "observe": 8,
+          "apply": 4,
+          "act": 3
+        },
+        "plans": {
+          "n": 1,
+          "median": 0,
+          "p90": 0
+        },
+        "disk": {
+          "correct": 1,
+          "completed": 4,
+          "required": 4,
+          "sourceChanged": 0,
+          "otherItemsChanged": 0
+        },
+        "workflows": {
+          "inspectItems": 1
+        },
+        "pointerEvents": 9,
+        "actionModes": {
+          "background": 7
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "group": "builtin",
+      "task": "ledger",
+      "pair": 1,
+      "firstMs": 9140,
+      "totalMs": 17674,
+      "inputs": [
+        "click",
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 12,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 16,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "pointerEvents": 1,
+      "requiredSaves": 1,
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 6,
+      "required": 6,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "ledger",
+      "pair": 1,
+      "firstMs": 4238,
+      "totalMs": 5954,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 11,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "observe",
+        "observe",
+        "observe",
+        "observe",
+        "observe",
+        "apply"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "pointerEvents": 0,
+      "requiredSaves": 1,
+      "workflows": [
+        "table",
+        "table",
+        "table"
+      ],
+      "actionModes": [
+        "background"
+      ],
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 6,
+      "required": 6,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "rollout",
+      "pair": 1,
+      "firstMs": 3152,
+      "totalMs": 9641,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke",
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke",
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 24,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "observe",
+        "observe",
+        "observe",
+        "apply",
+        "observe",
+        "observe",
+        "observe",
+        "observe",
+        "apply",
+        "observe"
+      ],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR"
+      ],
+      "end": "completed",
+      "claimed": false,
+      "verified": true,
+      "pointerEvents": 15,
+      "requiredSaves": 3,
+      "workflows": [
+        "table",
+        "editItems",
+        "editItems"
+      ],
+      "actionModes": [
+        "background",
+        "background"
+      ],
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 3,
+      "required": 3,
+      "correct": true,
+      "attempts": 3,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "rollout",
+      "pair": 1,
+      "firstMs": 5445,
+      "totalMs": 39349,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke",
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke",
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 46,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 34,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "pointerEvents": 13,
+      "requiredSaves": 3,
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 3,
+      "required": 3,
+      "correct": true,
+      "attempts": 3,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "audit",
+      "pair": 1,
+      "firstMs": 3996,
+      "totalMs": 24916,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 27,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 23,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "pointerEvents": 9,
+      "requiredSaves": 1,
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 4,
+      "required": 4,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "audit",
+      "pair": 1,
+      "firstMs": 2097,
+      "totalMs": 14348,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke",
+        "pressKey",
+        "pressKey",
+        "pressKey",
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 34,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "observe",
+        "observe",
+        "apply",
+        "apply",
+        "observe",
+        "apply",
+        "observe",
+        "apply",
+        "observe",
+        "observe",
+        "act",
+        "observe",
+        "act",
+        "act",
+        "observe"
+      ],
+      "models": 17,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "pointerEvents": 9,
+      "requiredSaves": 1,
+      "workflows": [
+        "inspectItems"
+      ],
+      "actionModes": [
+        "background",
+        "background",
+        "background",
+        "background",
+        "background",
+        "background",
+        "background"
+      ],
+      "sourceIntact": true,
+      "preserved": true,
+      "completed": 4,
+      "required": 4,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    }
+  ]
+}

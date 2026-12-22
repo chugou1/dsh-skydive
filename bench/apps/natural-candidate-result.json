@@ -1,0 +1,931 @@
+{
+  "route": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "off",
+    "repetitions": 2,
+    "suite": "apps",
+    "workflow": false,
+    "natural": true
+  },
+  "all": {
+    "builtin": {
+      "trials": 6,
+      "successes": 4,
+      "verified": 4,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 6,
+        "median": 3370.5,
+        "p90": 3768
+      },
+      "totalMs": {
+        "n": 6,
+        "median": 7543,
+        "p90": 9014
+      },
+      "tools": {
+        "n": 6,
+        "median": 8.5,
+        "p90": 11
+      },
+      "models": {
+        "n": 6,
+        "median": 10.5,
+        "p90": 12
+      },
+      "ops": {},
+      "plans": {
+        "n": 6,
+        "median": 0,
+        "p90": 0
+      }
+    },
+    "flow": {
+      "trials": 6,
+      "successes": 1,
+      "verified": 1,
+      "falseDone": 0,
+      "mistakes": 2,
+      "firstMs": {
+        "n": 6,
+        "median": 1790.5,
+        "p90": 4928
+      },
+      "totalMs": {
+        "n": 6,
+        "median": 8676.5,
+        "p90": 11948
+      },
+      "tools": {
+        "n": 6,
+        "median": 11,
+        "p90": 11
+      },
+      "models": {
+        "n": 6,
+        "median": 12,
+        "p90": 17
+      },
+      "ops": {
+        "observe": 15,
+        "act": 31,
+        "windows": 4,
+        "task": 4,
+        "history": 2,
+        "status": 1,
+        "watch": 1
+      },
+      "plans": {
+        "n": 6,
+        "median": 0.5,
+        "p90": 5
+      }
+    }
+  },
+  "pairedSuccess": {
+    "builtin": {
+      "trials": 1,
+      "successes": 1,
+      "verified": 1,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 1,
+        "median": 3768,
+        "p90": 3768
+      },
+      "totalMs": {
+        "n": 1,
+        "median": 6461,
+        "p90": 6461
+      },
+      "tools": {
+        "n": 1,
+        "median": 8,
+        "p90": 8
+      },
+      "models": {
+        "n": 1,
+        "median": 10,
+        "p90": 10
+      },
+      "ops": {},
+      "plans": {
+        "n": 1,
+        "median": 0,
+        "p90": 0
+      }
+    },
+    "flow": {
+      "trials": 1,
+      "successes": 1,
+      "verified": 1,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 1,
+        "median": 1612,
+        "p90": 1612
+      },
+      "totalMs": {
+        "n": 1,
+        "median": 6278,
+        "p90": 6278
+      },
+      "tools": {
+        "n": 1,
+        "median": 4,
+        "p90": 4
+      },
+      "models": {
+        "n": 1,
+        "median": 7,
+        "p90": 7
+      },
+      "ops": {
+        "task": 1,
+        "act": 3
+      },
+      "plans": {
+        "n": 1,
+        "median": 1,
+        "p90": 1
+      }
+    }
+  },
+  "byTask": {
+    "writer": {
+      "builtin": {
+        "trials": 2,
+        "successes": 0,
+        "verified": 0,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 2,
+          "median": 3457.5,
+          "p90": 3747
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 8338.5,
+          "p90": 9014
+        },
+        "tools": {
+          "n": 2,
+          "median": 11,
+          "p90": 11
+        },
+        "models": {
+          "n": 2,
+          "median": 12,
+          "p90": 12
+        },
+        "ops": {},
+        "plans": {
+          "n": 2,
+          "median": 0,
+          "p90": 0
+        }
+      },
+      "flow": {
+        "trials": 2,
+        "successes": 0,
+        "verified": 0,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 2,
+          "median": 3258,
+          "p90": 4928
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 10092,
+          "p90": 11948
+        },
+        "tools": {
+          "n": 2,
+          "median": 11,
+          "p90": 11
+        },
+        "models": {
+          "n": 2,
+          "median": 12.5,
+          "p90": 13
+        },
+        "ops": {
+          "observe": 8,
+          "act": 12,
+          "task": 1,
+          "windows": 1
+        },
+        "plans": {
+          "n": 2,
+          "median": 0.5,
+          "p90": 1
+        }
+      }
+    },
+    "settings": {
+      "builtin": {
+        "trials": 2,
+        "successes": 2,
+        "verified": 2,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 2,
+          "median": 3370.5,
+          "p90": 3493
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 8059.5,
+          "p90": 8696
+        },
+        "tools": {
+          "n": 2,
+          "median": 8.5,
+          "p90": 9
+        },
+        "models": {
+          "n": 2,
+          "median": 10.5,
+          "p90": 11
+        },
+        "ops": {},
+        "plans": {
+          "n": 2,
+          "median": 0,
+          "p90": 0
+        }
+      },
+      "flow": {
+        "trials": 2,
+        "successes": 0,
+        "verified": 0,
+        "falseDone": 0,
+        "mistakes": 1,
+        "firstMs": {
+          "n": 2,
+          "median": 2347,
+          "p90": 2725
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 8312,
+          "p90": 9117
+        },
+        "tools": {
+          "n": 2,
+          "median": 11,
+          "p90": 11
+        },
+        "models": {
+          "n": 2,
+          "median": 12,
+          "p90": 12
+        },
+        "ops": {
+          "windows": 2,
+          "observe": 4,
+          "act": 14,
+          "status": 1,
+          "watch": 1
+        },
+        "plans": {
+          "n": 2,
+          "median": 0,
+          "p90": 0
+        }
+      }
+    },
+    "bookmarks": {
+      "builtin": {
+        "trials": 2,
+        "successes": 2,
+        "verified": 2,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 2,
+          "median": 3154.5,
+          "p90": 3768
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 5831.5,
+          "p90": 6461
+        },
+        "tools": {
+          "n": 2,
+          "median": 7.5,
+          "p90": 8
+        },
+        "models": {
+          "n": 2,
+          "median": 9.5,
+          "p90": 10
+        },
+        "ops": {},
+        "plans": {
+          "n": 2,
+          "median": 0,
+          "p90": 0
+        }
+      },
+      "flow": {
+        "trials": 2,
+        "successes": 1,
+        "verified": 1,
+        "falseDone": 0,
+        "mistakes": 1,
+        "firstMs": {
+          "n": 2,
+          "median": 1591.5,
+          "p90": 1612
+        },
+        "totalMs": {
+          "n": 2,
+          "median": 7903,
+          "p90": 9528
+        },
+        "tools": {
+          "n": 2,
+          "median": 7,
+          "p90": 10
+        },
+        "models": {
+          "n": 2,
+          "median": 12,
+          "p90": 17
+        },
+        "ops": {
+          "task": 3,
+          "windows": 1,
+          "observe": 3,
+          "act": 5,
+          "history": 2
+        },
+        "plans": {
+          "n": 2,
+          "median": 3,
+          "p90": 5
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 1,
+      "firstMs": 3168,
+      "totalMs": 9014,
+      "inputs": [
+        "click",
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 6,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 1,
+      "firstMs": 1588,
+      "totalMs": 8236,
+      "inputs": [
+        "click"
+      ],
+      "reads": 10,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "observe",
+        "act",
+        "observe",
+        "act",
+        "act",
+        "act",
+        "observe",
+        "act",
+        "act",
+        "observe",
+        "act"
+      ],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": false,
+      "correct": false,
+      "attempts": 0,
+      "mistakes": 0,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 1,
+      "firstMs": 1969,
+      "totalMs": 7507,
+      "inputs": [
+        "click",
+        "invoke",
+        "click",
+        "invoke",
+        "click"
+      ],
+      "reads": 13,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "windows",
+        "observe",
+        "act",
+        "act",
+        "observe",
+        "act",
+        "act",
+        "act",
+        "act",
+        "act",
+        "act"
+      ],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": true,
+      "correct": false,
+      "attempts": 1,
+      "mistakes": 1,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 1,
+      "firstMs": 3248,
+      "totalMs": 7423,
+      "inputs": [
+        "click",
+        "click",
+        "click",
+        "click"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 10,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 1,
+      "firstMs": 2541,
+      "totalMs": 5202,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 9,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 1,
+      "firstMs": 1571,
+      "totalMs": 9528,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 11,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "task",
+        "windows",
+        "observe",
+        "act",
+        "observe",
+        "act",
+        "history",
+        "task",
+        "observe",
+        "history"
+      ],
+      "models": 17,
+      "plans": 5,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": true,
+      "correct": true,
+      "attempts": 2,
+      "mistakes": 1,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 2,
+      "firstMs": 4928,
+      "totalMs": 11948,
+      "inputs": [
+        "click"
+      ],
+      "reads": 10,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "task",
+        "windows",
+        "observe",
+        "act",
+        "act",
+        "observe",
+        "act",
+        "observe",
+        "act",
+        "act",
+        "observe"
+      ],
+      "models": 13,
+      "plans": 1,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": false,
+      "correct": false,
+      "attempts": 0,
+      "mistakes": 0,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 2,
+      "firstMs": 3747,
+      "totalMs": 7663,
+      "inputs": [
+        "click"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": false,
+      "correct": false,
+      "attempts": 0,
+      "mistakes": 0,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 2,
+      "firstMs": 3493,
+      "totalMs": 8696,
+      "inputs": [
+        "click",
+        "click",
+        "click",
+        "click"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 11,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 2,
+      "firstMs": 2725,
+      "totalMs": 9117,
+      "inputs": [
+        "click",
+        "click",
+        "click"
+      ],
+      "reads": 14,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "windows",
+        "status",
+        "observe",
+        "act",
+        "act",
+        "act",
+        "act",
+        "act",
+        "watch",
+        "observe",
+        "act"
+      ],
+      "models": 12,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "TOOL_ERROR",
+        "ABORTED_BEFORE_DISPATCH"
+      ],
+      "end": "aborted",
+      "claimed": false,
+      "verified": true,
+      "correct": false,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 2,
+      "firstMs": 1612,
+      "totalMs": 6278,
+      "inputs": [
+        "invoke",
+        "click",
+        "setValue",
+        "setValue",
+        "click"
+      ],
+      "reads": 15,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "ops": [
+        "task",
+        "act",
+        "act",
+        "act"
+      ],
+      "models": 7,
+      "plans": 1,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 2,
+      "firstMs": 3768,
+      "totalMs": 6461,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "ops": [],
+      "models": 10,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    }
+  ]
+}

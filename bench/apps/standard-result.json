@@ -1,0 +1,1059 @@
+{
+  "route": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "off",
+    "repetitions": 4,
+    "suite": "apps"
+  },
+  "all": {
+    "builtin": {
+      "trials": 12,
+      "successes": 12,
+      "verified": 12,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 12,
+        "median": 2031.5,
+        "p90": 3144
+      },
+      "totalMs": {
+        "n": 12,
+        "median": 4286,
+        "p90": 6755
+      },
+      "tools": {
+        "n": 12,
+        "median": 5,
+        "p90": 7
+      },
+      "models": {
+        "n": 12,
+        "median": 7,
+        "p90": 9
+      }
+    },
+    "flow": {
+      "trials": 12,
+      "successes": 12,
+      "verified": 12,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 12,
+        "median": 1909.5,
+        "p90": 2529
+      },
+      "totalMs": {
+        "n": 12,
+        "median": 4728.5,
+        "p90": 5529
+      },
+      "tools": {
+        "n": 12,
+        "median": 4,
+        "p90": 5
+      },
+      "models": {
+        "n": 12,
+        "median": 6,
+        "p90": 7
+      }
+    }
+  },
+  "pairedSuccess": {
+    "builtin": {
+      "trials": 12,
+      "successes": 12,
+      "verified": 12,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 12,
+        "median": 2031.5,
+        "p90": 3144
+      },
+      "totalMs": {
+        "n": 12,
+        "median": 4286,
+        "p90": 6755
+      },
+      "tools": {
+        "n": 12,
+        "median": 5,
+        "p90": 7
+      },
+      "models": {
+        "n": 12,
+        "median": 7,
+        "p90": 9
+      }
+    },
+    "flow": {
+      "trials": 12,
+      "successes": 12,
+      "verified": 12,
+      "falseDone": 0,
+      "mistakes": 0,
+      "firstMs": {
+        "n": 12,
+        "median": 1909.5,
+        "p90": 2529
+      },
+      "totalMs": {
+        "n": 12,
+        "median": 4728.5,
+        "p90": 5529
+      },
+      "tools": {
+        "n": 12,
+        "median": 4,
+        "p90": 5
+      },
+      "models": {
+        "n": 12,
+        "median": 6,
+        "p90": 7
+      }
+    }
+  },
+  "byTask": {
+    "writer": {
+      "builtin": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 2051.5,
+          "p90": 3970
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 4735,
+          "p90": 8065
+        },
+        "tools": {
+          "n": 4,
+          "median": 4,
+          "p90": 8
+        },
+        "models": {
+          "n": 4,
+          "median": 6,
+          "p90": 10
+        }
+      },
+      "flow": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 1863.5,
+          "p90": 1952
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 4829.5,
+          "p90": 5232
+        },
+        "tools": {
+          "n": 4,
+          "median": 4,
+          "p90": 4
+        },
+        "models": {
+          "n": 4,
+          "median": 6,
+          "p90": 6
+        }
+      }
+    },
+    "settings": {
+      "builtin": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 1922,
+          "p90": 2286
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 3974,
+          "p90": 4428
+        },
+        "tools": {
+          "n": 4,
+          "median": 3.5,
+          "p90": 5
+        },
+        "models": {
+          "n": 4,
+          "median": 5.5,
+          "p90": 7
+        }
+      },
+      "flow": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 2171,
+          "p90": 3710
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 4451.5,
+          "p90": 6450
+        },
+        "tools": {
+          "n": 4,
+          "median": 4,
+          "p90": 5
+        },
+        "models": {
+          "n": 4,
+          "median": 6,
+          "p90": 7
+        }
+      }
+    },
+    "bookmarks": {
+      "builtin": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 2189,
+          "p90": 3144
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 5528,
+          "p90": 6755
+        },
+        "tools": {
+          "n": 4,
+          "median": 6,
+          "p90": 7
+        },
+        "models": {
+          "n": 4,
+          "median": 8,
+          "p90": 9
+        }
+      },
+      "flow": {
+        "trials": 4,
+        "successes": 4,
+        "verified": 4,
+        "falseDone": 0,
+        "mistakes": 0,
+        "firstMs": {
+          "n": 4,
+          "median": 2205.5,
+          "p90": 2333
+        },
+        "totalMs": {
+          "n": 4,
+          "median": 4728.5,
+          "p90": 5529
+        },
+        "tools": {
+          "n": 4,
+          "median": 4,
+          "p90": 7
+        },
+        "models": {
+          "n": 4,
+          "median": 6,
+          "p90": 9
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 1,
+      "firstMs": 2183,
+      "totalMs": 3913,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 2,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 4,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 1,
+      "firstMs": 1867,
+      "totalMs": 4501,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 1,
+      "firstMs": 1054,
+      "totalMs": 3387,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 7,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 1,
+      "firstMs": 1810,
+      "totalMs": 4428,
+      "inputs": [
+        "click",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 3,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 1,
+      "firstMs": 2349,
+      "totalMs": 4826,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 1,
+      "firstMs": 2177,
+      "totalMs": 4698,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 2,
+      "firstMs": 1726,
+      "totalMs": 5158,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 2,
+      "firstMs": 1920,
+      "totalMs": 4144,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 4,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 2,
+      "firstMs": 1415,
+      "totalMs": 4016,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 2,
+      "firstMs": 1813,
+      "totalMs": 3265,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 7,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 2,
+      "firstMs": 2234,
+      "totalMs": 5529,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 11,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 9,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR",
+        "TOOL_ERROR"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 2,
+      "firstMs": 1774,
+      "totalMs": 3993,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 3,
+      "firstMs": 1873,
+      "totalMs": 5326,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 3,
+      "firstMs": 1860,
+      "totalMs": 4246,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 8,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 3,
+      "firstMs": 3710,
+      "totalMs": 6450,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 3,
+      "firstMs": 2286,
+      "totalMs": 3932,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 7,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 3,
+      "firstMs": 2029,
+      "totalMs": 6755,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 10,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 9,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 3,
+      "firstMs": 2333,
+      "totalMs": 4759,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "writer",
+      "pair": 4,
+      "firstMs": 1952,
+      "totalMs": 5232,
+      "inputs": [
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "writer",
+      "pair": 4,
+      "firstMs": 3970,
+      "totalMs": 8065,
+      "inputs": [
+        "click",
+        "pressKey",
+        "paste",
+        "pressKey"
+      ],
+      "reads": 5,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 10,
+      "plans": 0,
+      "errors": [
+        "CODE_RUN_FAILED",
+        "CODE_RUN_FAILED"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "settings",
+      "pair": 4,
+      "firstMs": 2034,
+      "totalMs": 3878,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 6,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 5,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "settings",
+      "pair": 4,
+      "firstMs": 2529,
+      "totalMs": 5516,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "invoke",
+        "invoke"
+      ],
+      "reads": 14,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 7,
+      "plans": 0,
+      "errors": [
+        "TOOL_ERROR"
+      ],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "bookmarks",
+      "pair": 4,
+      "firstMs": 1749,
+      "totalMs": 4395,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_flow",
+        "cua_flow",
+        "cua_flow",
+        "cua_flow"
+      ],
+      "models": 6,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "bookmarks",
+      "pair": 4,
+      "firstMs": 3144,
+      "totalMs": 6230,
+      "inputs": [
+        "invoke",
+        "invoke",
+        "setValue",
+        "setValue",
+        "invoke"
+      ],
+      "reads": 9,
+      "tools": [
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code",
+        "cua_run_code"
+      ],
+      "models": 9,
+      "plans": 0,
+      "errors": [],
+      "end": "completed",
+      "claimed": true,
+      "verified": true,
+      "correct": true,
+      "attempts": 1,
+      "mistakes": 0,
+      "adherent": true,
+      "success": true
+    }
+  ]
+}

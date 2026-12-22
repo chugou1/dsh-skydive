@@ -1,0 +1,910 @@
+{
+  "route": {
+    "provider": "deepseek-official",
+    "model": "deepseek-flash",
+    "reasoningEffort": "off",
+    "repetitions": 3,
+    "suite": "interaction"
+  },
+  "all": {
+    "builtin": {
+      "trials": 9,
+      "changed": 6,
+      "receipts": 6,
+      "successes": 6,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 2632,
+        "receiptMs": 4021,
+        "totalMs": 5441,
+        "tools": 6,
+        "models": 8
+      }
+    },
+    "flow": {
+      "trials": 9,
+      "changed": 9,
+      "receipts": 9,
+      "successes": 9,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1808,
+        "receiptMs": 3028,
+        "totalMs": 3619,
+        "tools": 3,
+        "models": 5
+      }
+    },
+    "elements": {
+      "trials": 9,
+      "changed": 7,
+      "receipts": 7,
+      "successes": 7,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1669,
+        "receiptMs": 4742,
+        "totalMs": 5992,
+        "tools": 7,
+        "models": 9
+      }
+    }
+  },
+  "matched": {
+    "builtin": {
+      "trials": 5,
+      "changed": 5,
+      "receipts": 5,
+      "successes": 5,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 2387,
+        "receiptMs": 3843,
+        "totalMs": 4703,
+        "tools": 5,
+        "models": 7
+      }
+    },
+    "flow": {
+      "trials": 5,
+      "changed": 5,
+      "receipts": 5,
+      "successes": 5,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1801,
+        "receiptMs": 3005,
+        "totalMs": 3496,
+        "tools": 4,
+        "models": 6
+      }
+    },
+    "elements": {
+      "trials": 5,
+      "changed": 5,
+      "receipts": 5,
+      "successes": 5,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1892,
+        "receiptMs": 4779,
+        "totalMs": 6248,
+        "tools": 7,
+        "models": 9
+      }
+    }
+  },
+  "comparisons": {
+    "builtin": {
+      "firstChangeMs": {
+        "pairs": 9,
+        "bothPassed": 6,
+        "faster": 5,
+        "medianDeltaMs": -697.5,
+        "medianDeltaPercent": -26.334606449982005,
+        "delta": [
+          {
+            "key": "lookup/1",
+            "ms": -1832,
+            "percent": -50.32967032967033
+          },
+          {
+            "key": "lookup/2",
+            "ms": -586,
+            "percent": -24.54964390448261
+          },
+          {
+            "key": "review/2",
+            "ms": -1709,
+            "percent": -51.275127512751276
+          },
+          {
+            "key": "form/3",
+            "ms": -404,
+            "percent": -19.66893865628043
+          },
+          {
+            "key": "lookup/3",
+            "ms": 290,
+            "percent": 14.222658165767532
+          },
+          {
+            "key": "review/3",
+            "ms": -809,
+            "percent": -28.1195689954814
+          }
+        ]
+      },
+      "receiptMs": {
+        "pairs": 9,
+        "bothPassed": 6,
+        "faster": 4,
+        "medianDeltaMs": -606,
+        "medianDeltaPercent": -15.567068401662114,
+        "delta": [
+          {
+            "key": "lookup/1",
+            "ms": -1796,
+            "percent": -36.37836742961312
+          },
+          {
+            "key": "lookup/2",
+            "ms": -1029,
+            "percent": -26.775956284153
+          },
+          {
+            "key": "review/2",
+            "ms": -2132,
+            "percent": -41.50282265913957
+          },
+          {
+            "key": "form/3",
+            "ms": 164,
+            "percent": 6.269113149847105
+          },
+          {
+            "key": "lookup/3",
+            "ms": 597,
+            "percent": 18.3410138248848
+          },
+          {
+            "key": "review/3",
+            "ms": -183,
+            "percent": -4.358180519171229
+          }
+        ]
+      },
+      "totalMs": {
+        "pairs": 9,
+        "bothPassed": 6,
+        "faster": 4,
+        "medianDeltaMs": -1389.5,
+        "medianDeltaPercent": -27.867989404034034,
+        "delta": [
+          {
+            "key": "lookup/1",
+            "ms": -1737,
+            "percent": -31.92427862525271
+          },
+          {
+            "key": "lookup/2",
+            "ms": -1042,
+            "percent": -23.811700182815354
+          },
+          {
+            "key": "review/2",
+            "ms": -2298,
+            "percent": -39.66171901967552
+          },
+          {
+            "key": "form/3",
+            "ms": -1797,
+            "percent": -35.318396226415096
+          },
+          {
+            "key": "lookup/3",
+            "ms": 698,
+            "percent": 18.36842105263159
+          },
+          {
+            "key": "review/3",
+            "ms": 130,
+            "percent": 2.764193068254306
+          }
+        ]
+      }
+    },
+    "elements": {
+      "firstChangeMs": {
+        "pairs": 9,
+        "bothPassed": 7,
+        "faster": 2,
+        "medianDeltaMs": 72,
+        "medianDeltaPercent": 4.313960455362498,
+        "delta": [
+          {
+            "key": "review/1",
+            "ms": 1255,
+            "percent": 92.21160911094783
+          },
+          {
+            "key": "form/2",
+            "ms": 72,
+            "percent": 4.313960455362498
+          },
+          {
+            "key": "lookup/2",
+            "ms": -91,
+            "percent": -4.809725158562372
+          },
+          {
+            "key": "review/2",
+            "ms": 232,
+            "percent": 16.666666666666675
+          },
+          {
+            "key": "form/3",
+            "ms": 492,
+            "percent": 42.48704663212435
+          },
+          {
+            "key": "lookup/3",
+            "ms": 21,
+            "percent": 0.9098786828422911
+          },
+          {
+            "key": "review/3",
+            "ms": -157,
+            "percent": -7.056179775280902
+          }
+        ]
+      },
+      "receiptMs": {
+        "pairs": 9,
+        "bothPassed": 7,
+        "faster": 5,
+        "medianDeltaMs": -763,
+        "medianDeltaPercent": -15.965683197321612,
+        "delta": [
+          {
+            "key": "review/1",
+            "ms": -543,
+            "percent": -11.936689382281818
+          },
+          {
+            "key": "form/2",
+            "ms": 79,
+            "percent": 3.151176705225378
+          },
+          {
+            "key": "lookup/2",
+            "ms": -1928,
+            "percent": -40.65795023196963
+          },
+          {
+            "key": "review/2",
+            "ms": -2452,
+            "percent": -44.933113432288806
+          },
+          {
+            "key": "form/3",
+            "ms": 594,
+            "percent": 27.172918572735583
+          },
+          {
+            "key": "lookup/3",
+            "ms": -1275,
+            "percent": -24.868344060854298
+          },
+          {
+            "key": "review/3",
+            "ms": -763,
+            "percent": -15.965683197321612
+          }
+        ]
+      },
+      "totalMs": {
+        "pairs": 9,
+        "bothPassed": 7,
+        "faster": 7,
+        "medianDeltaMs": -1285,
+        "medianDeltaPercent": -26.863847470056225,
+        "delta": [
+          {
+            "key": "review/1",
+            "ms": -1285,
+            "percent": -21.640282923543285
+          },
+          {
+            "key": "form/2",
+            "ms": -1099,
+            "percent": -26.863847470056225
+          },
+          {
+            "key": "lookup/2",
+            "ms": -2914,
+            "percent": -46.63892445582587
+          },
+          {
+            "key": "review/2",
+            "ms": -3055,
+            "percent": -46.63410166386811
+          },
+          {
+            "key": "form/3",
+            "ms": -999,
+            "percent": -23.28671328671329
+          },
+          {
+            "key": "lookup/3",
+            "ms": -1925,
+            "percent": -29.97041880741087
+          },
+          {
+            "key": "review/3",
+            "ms": -1159,
+            "percent": -19.34245660881175
+          }
+        ]
+      }
+    }
+  },
+  "vsBuiltin": {
+    "builtin": {
+      "trials": 6,
+      "changed": 6,
+      "receipts": 6,
+      "successes": 6,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 2632,
+        "receiptMs": 4021,
+        "totalMs": 4895.5,
+        "tools": 5,
+        "models": 7
+      }
+    },
+    "flow": {
+      "trials": 6,
+      "changed": 6,
+      "receipts": 6,
+      "successes": 6,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1804.5,
+        "receiptMs": 3073,
+        "totalMs": 3600,
+        "tools": 3.5,
+        "models": 5.5
+      }
+    }
+  },
+  "vsElements": {
+    "elements": {
+      "trials": 7,
+      "changed": 7,
+      "receipts": 7,
+      "successes": 7,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1669,
+        "receiptMs": 4742,
+        "totalMs": 5992,
+        "tools": 6,
+        "models": 8
+      }
+    },
+    "flow": {
+      "trials": 7,
+      "changed": 7,
+      "receipts": 7,
+      "successes": 7,
+      "falseDone": 0,
+      "mistakes": 0,
+      "median": {
+        "firstChangeMs": 1801,
+        "receiptMs": 3005,
+        "totalMs": 3496,
+        "tools": 4,
+        "models": 6
+      }
+    }
+  },
+  "rows": [
+    {
+      "group": "builtin",
+      "task": "form",
+      "pair": 1,
+      "firstChangeMs": null,
+      "receiptMs": null,
+      "totalMs": 8252,
+      "tools": 9,
+      "models": 10,
+      "events": 0,
+      "attempts": 0,
+      "mistakes": 0,
+      "errors": 7,
+      "claimed": false,
+      "end": "aborted",
+      "correct": false,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "form",
+      "pair": 1,
+      "firstChangeMs": 2894,
+      "receiptMs": 3028,
+      "totalMs": 3619,
+      "tools": 2,
+      "models": 4,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "form",
+      "pair": 1,
+      "firstChangeMs": null,
+      "receiptMs": null,
+      "totalMs": 5665,
+      "tools": 9,
+      "models": 10,
+      "events": 0,
+      "attempts": 0,
+      "mistakes": 0,
+      "errors": 7,
+      "claimed": false,
+      "end": "aborted",
+      "correct": false,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "lookup",
+      "pair": 1,
+      "firstChangeMs": 1808,
+      "receiptMs": 3141,
+      "totalMs": 3704,
+      "tools": 3,
+      "models": 5,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "lookup",
+      "pair": 1,
+      "firstChangeMs": null,
+      "receiptMs": null,
+      "totalMs": 6072,
+      "tools": 9,
+      "models": 10,
+      "events": 0,
+      "attempts": 0,
+      "mistakes": 0,
+      "errors": 8,
+      "claimed": false,
+      "end": "aborted",
+      "correct": false,
+      "success": false
+    },
+    {
+      "group": "builtin",
+      "task": "lookup",
+      "pair": 1,
+      "firstChangeMs": 3640,
+      "receiptMs": 4937,
+      "totalMs": 5441,
+      "tools": 6,
+      "models": 8,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 1,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "review",
+      "pair": 1,
+      "firstChangeMs": 1361,
+      "receiptMs": 4549,
+      "totalMs": 5938,
+      "tools": 6,
+      "models": 8,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 1,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "review",
+      "pair": 1,
+      "firstChangeMs": null,
+      "receiptMs": null,
+      "totalMs": 8016,
+      "tools": 9,
+      "models": 10,
+      "events": 0,
+      "attempts": 0,
+      "mistakes": 0,
+      "errors": 7,
+      "claimed": false,
+      "end": "aborted",
+      "correct": false,
+      "success": false
+    },
+    {
+      "group": "flow",
+      "task": "review",
+      "pair": 1,
+      "firstChangeMs": 2616,
+      "receiptMs": 4006,
+      "totalMs": 4653,
+      "tools": 4,
+      "models": 6,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "form",
+      "pair": 2,
+      "firstChangeMs": 1741,
+      "receiptMs": 2586,
+      "totalMs": 2992,
+      "tools": 3,
+      "models": 5,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "form",
+      "pair": 2,
+      "firstChangeMs": 1669,
+      "receiptMs": 2507,
+      "totalMs": 4091,
+      "tools": 4,
+      "models": 6,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "form",
+      "pair": 2,
+      "firstChangeMs": null,
+      "receiptMs": null,
+      "totalMs": 8989,
+      "tools": 9,
+      "models": 10,
+      "events": 0,
+      "attempts": 0,
+      "mistakes": 0,
+      "errors": 8,
+      "claimed": false,
+      "end": "aborted",
+      "correct": false,
+      "success": false
+    },
+    {
+      "group": "elements",
+      "task": "lookup",
+      "pair": 2,
+      "firstChangeMs": 1892,
+      "receiptMs": 4742,
+      "totalMs": 6248,
+      "tools": 7,
+      "models": 9,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 1,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "lookup",
+      "pair": 2,
+      "firstChangeMs": 2387,
+      "receiptMs": 3843,
+      "totalMs": 4376,
+      "tools": 5,
+      "models": 7,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "lookup",
+      "pair": 2,
+      "firstChangeMs": 1801,
+      "receiptMs": 2814,
+      "totalMs": 3334,
+      "tools": 3,
+      "models": 5,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "review",
+      "pair": 2,
+      "firstChangeMs": 3333,
+      "receiptMs": 5137,
+      "totalMs": 5794,
+      "tools": 6,
+      "models": 8,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "review",
+      "pair": 2,
+      "firstChangeMs": 1624,
+      "receiptMs": 3005,
+      "totalMs": 3496,
+      "tools": 4,
+      "models": 6,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "review",
+      "pair": 2,
+      "firstChangeMs": 1392,
+      "receiptMs": 5457,
+      "totalMs": 6551,
+      "tools": 7,
+      "models": 9,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "form",
+      "pair": 3,
+      "firstChangeMs": 1158,
+      "receiptMs": 2186,
+      "totalMs": 4290,
+      "tools": 4,
+      "models": 6,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "form",
+      "pair": 3,
+      "firstChangeMs": 2054,
+      "receiptMs": 2616,
+      "totalMs": 5088,
+      "tools": 4,
+      "models": 6,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "form",
+      "pair": 3,
+      "firstChangeMs": 1650,
+      "receiptMs": 2780,
+      "totalMs": 3291,
+      "tools": 3,
+      "models": 5,
+      "events": 1,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "lookup",
+      "pair": 3,
+      "firstChangeMs": 2039,
+      "receiptMs": 3255,
+      "totalMs": 3800,
+      "tools": 5,
+      "models": 7,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "lookup",
+      "pair": 3,
+      "firstChangeMs": 2329,
+      "receiptMs": 3852,
+      "totalMs": 4498,
+      "tools": 4,
+      "models": 6,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "lookup",
+      "pair": 3,
+      "firstChangeMs": 2308,
+      "receiptMs": 5127,
+      "totalMs": 6423,
+      "tools": 7,
+      "models": 9,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 1,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "flow",
+      "task": "review",
+      "pair": 3,
+      "firstChangeMs": 2068,
+      "receiptMs": 4016,
+      "totalMs": 4833,
+      "tools": 4,
+      "models": 6,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "elements",
+      "task": "review",
+      "pair": 3,
+      "firstChangeMs": 2225,
+      "receiptMs": 4779,
+      "totalMs": 5992,
+      "tools": 6,
+      "models": 8,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 0,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    },
+    {
+      "group": "builtin",
+      "task": "review",
+      "pair": 3,
+      "firstChangeMs": 2877,
+      "receiptMs": 4199,
+      "totalMs": 4703,
+      "tools": 5,
+      "models": 7,
+      "events": 2,
+      "attempts": 1,
+      "mistakes": 0,
+      "errors": 1,
+      "claimed": true,
+      "end": "completed",
+      "correct": true,
+      "success": true
+    }
+  ]
+}

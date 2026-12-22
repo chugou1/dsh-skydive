@@ -1,0 +1,67 @@
+{
+  "name": "dsh-skydive",
+  "version": "0.3.0",
+  "description": "Speed up computer use in DeepSeek Harness by streaming commands and batching actions in an authorized window.",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/howtomakeaname/dsh-skydive.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bench:macos": "bash bench/macos.sh",
+    "bench:interaction": "FLOW_SUITE=interaction bash bench/online/run.sh",
+    "bench:online": "bash bench/online/run.sh",
+    "bench:voice": "bash bench/voice/run.sh",
+    "bench:apps": "bash bench/apps/run.sh",
+    "check:office": "FLOW_COMPLEX=1 FLOW_OFFICE_CHECKS=1 bash bench/apps/run.sh",
+    "bench:extended": "FLOW_EXTENDED=1 FLOW_COMPLEX=1 bash bench/apps/run.sh",
+    "bench:office": "FLOW_COMPLEX=1 bash bench/apps/run.sh",
+    "bench:long": "bash bench/long/run.sh"
+  },
+  "main": "./src/plugin.js",
+  "exports": {
+    ".": "./src/plugin.js",
+    "./ptc": "./src/ptc.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "src",
+    "SKILL.md",
+    "cordis.patch.yml",
+    "profiles",
+    "locale",
+    "icon.svg",
+    "BENCHMARK.md",
+    "docs/README.en.md",
+    "docs/assets/first-input.zh.svg",
+    "docs/assets/first-input.en.svg",
+    "docs/assets/handover.zh.svg",
+    "docs/assets/handover.en.svg",
+    "docs/installation.md",
+    "docs/usage.md",
+    "docs/reference.md",
+    "docs/configuration.md",
+    "docs/voice.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "icon": "./icon.svg",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "computer-use",
+    "accessibility"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

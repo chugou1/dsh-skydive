@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSH-SkyDive / 2048 实录对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;--bg:#f9fafc;--ink:#172031;--sub:#536076;--border:#d9dfe9;--tone:#325feb;--track:#e7ebf3}
+body.dark{--bg:#11141b;--ink:#f6f7fb;--sub:#b0b9cd;--border:#3e4653;--tone:#8cb4ff;--track:#282f3d}
+main{width:min(94vw,1140px,140vh);margin:24px auto}header,.player,section,.brand,footer,.rail{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:19px;border-bottom:1px solid var(--border)}.brand{font-size:20px;letter-spacing:-.6px;font-weight:650;gap:9px}.brand img{width:30px}button,select{font:inherit;background:transparent;color:inherit;border:1px solid var(--border);border-radius:7px;cursor:pointer;padding:7px 12px}
+button:hover,select:hover{border-color:var(--tone)}h1,h2,p{margin:0}h1{font-size:clamp(22px,3.4vw,42px);letter-spacing:-.03em}h2{font-size:clamp(16px,1.9vw,24px)}.intro{display:flex;align-items:baseline;justify-content:space-between;padding:20px 0}.intro p,footer,.note{color:var(--sub);font-size:14px}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,6vw,80px);padding:0 3%}
+article{min-width:0}section{margin-bottom:11px;align-items:baseline}.flow h2,.flow .points,.flow .keys{color:var(--tone)}.points{font-size:clamp(22px,2.3vw,34px);font-weight:700}
+.board{width:100%;aspect-ratio:1;display:block;border-radius:2.7%}.rail{margin:12px 0 20px;min-height:27px}.keys{font:600 clamp(14px,1.65vw,21px) ui-monospace,monospace;letter-spacing:2px;white-space:nowrap}.note{font-size:clamp(12px,1.1vw,14px)}
+.player{border-top:1px solid var(--border);padding:15px 0;gap:16px}.player input{flex:1;min-width:50px;accent-color:var(--tone);cursor:pointer}.player button{background:var(--tone);color:var(--bg);border:none;min-width:80px;font-weight:600}
+time{font:600 16px ui-monospace,monospace}footer{font-size:13px}.action{display:flex;gap:10px}
+@media(max-width:730px){main{margin:12px auto;width:94vw}.intro{display:block}.intro p{margin-top:5px;font-size:12px}.brand{font-size:17px}.versus{padding:0;gap:12px}.rail{align-items:start;flex-direction:column;gap:5px}section{gap:3px;align-items:start;flex-direction:column}footer{display:block;font-size:12px}footer span{display:block;margin:3px 0}.player{gap:6px;flex-wrap:wrap}.player input{width:100%;order:-1;flex-basis:100%}.player button{min-width:56px}button,select{padding:6px 8px;font-size:14px}time{font-size:13px}}
+</style>
+<main>
+  <header><div class="brand"><img alt="" src="data:image/svg+xml;base64,ICON_BASE64">DSH-SkyDive</div>
+    <div class="action"><button id="theme">深色</button><button id="jump">首个按键</button></div>
+  </header>
+  <div class="intro"><h1>2048，谁先到 100 分？</h1><p>独立随机开局　按请求提交时刻对齐</p></div>
+  <div class="versus">
+    <article><section><h2>DSH 内置 CUA</h2><b class="points"></b></section><img class="board" alt="DSH 内置 CUA 的棋盘实录"><div class="rail"><span class="keys"></span><span class="note"></span></div></article>
+    <article class="flow"><section><h2>DSH-SkyDive</h2><b class="points"></b></section><img class="board" alt="DSH-SkyDive 的棋盘实录"><div class="rail"><span class="keys"></span><span class="note"></span></div></article>
+  </div>
+  <div class="player"><button id="play">播放</button><time id="clock"></time><input type="range" min="0" step="1" value="0" aria-label="两段实录的共同时间轴"><time id="duration"></time>
+    <select aria-label="同步回放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+  </div>
+  <footer><span>箭头显示最近的已确认按键。分数取自当前棋盘，较早结束的一侧停在末帧。</span><span>本机实录 / 单组样本</span></footer>
+</main>
+<script>
+const takes=/*TAKES*/
+const $=s=>document.querySelector(s)
+const panels=[...document.querySelectorAll('article')]
+const arrows={up:'↑',left:'←',right:'→',down:'↓'}
+const duration=Math.max(...takes.map(t=>t.totalMs))
+const seconds=t=>(t/1000).toFixed(2)+' s'
+const range=$('input')
+range.max=duration
+$('#duration').textContent=seconds(duration)
+let now=0, playing=false, last=0
+function seek(t) {
+  now=Math.max(0,Math.min(duration,t))
+  range.value=now
+  $('#clock').textContent=seconds(now)
+  takes.forEach((r,i)=>{
+    const p=panels[i], board=p.querySelector('img')
+    const at=Math.min(now,r.totalMs)
+    const frame=r.frames.findLast(f=>f.ms<=at)
+    if(board.dataset.frame!==String(frame.file)){
+      board.src=r.images[frame.file]
+      board.dataset.frame=frame.file
+    }
+    p.querySelector('.points').textContent=frame.score+' 分'
+    const keys=r.keys.filter(k=>k.ms<=at).slice(-6)
+    p.querySelector('.keys').textContent=keys.map(k=>arrows[k.key]).join(' ') || '—'
+    const hit=r.hitMs!==null && at>=r.hitMs
+    const outcome=r.interruption==='locked'?'锁屏中断 ':r.success?'完成 ':'未通过 '
+    p.querySelector('.note').textContent=at===r.totalMs ? outcome+seconds(r.totalMs)
+      : hit ? '达到目标 '+seconds(r.hitMs) : keys.length ? '操作中' : '等待按键'
+  })
+}
+function tick(t) {
+  if(!playing)return
+  seek(now+Math.max(0,t-last)*Number($('select').value))
+  last=t
+  if(now>=duration)pause()
+  else requestAnimationFrame(tick)
+}
+function pause(){playing=false;$('#play').textContent=now>=duration?'重播':'播放'}
+$('#play').onclick=()=>{
+  if(playing)return pause()
+  if(now>=duration)seek(0)
+  playing=true
+  last=performance.now()
+  $('#play').textContent='暂停'
+  requestAnimationFrame(tick)
+}
+range.oninput=()=>{seek(Number(range.value));pause()}
+$('#jump').onclick=()=>{seek(Math.min(...takes.map(t=>t.keys[0]?.ms??duration)));pause()}
+$('#theme').onclick=()=>{$('#theme').textContent=document.body.classList.toggle('dark')?'浅色':'深色'}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+seek(0)
+</script>
+</html>
