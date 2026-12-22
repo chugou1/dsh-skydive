@@ -1,6 +1,6 @@
 # Window automation
 
-Use `cua_flow` on authorized applications. Keep the user's window in the background.
+Use `cua_flow` on authorized applications. Prefer keeping the user's window in the background.
 When the user supplies a process ID, read that target directly with `observe` and the
 exact PID string in `app`. Omit `windowId` on the first read. Check the document title
 in the result. Keep the source and destination PIDs separate.
@@ -30,6 +30,13 @@ Check and uncheck use the desired state. Fill verifies each value. Find invokes 
 Use the current frame for numeric targets. Coordinates are in thousandths
 of the target window. Omit mode for a preview. Choose `background` for authorized input,
 and use `drive` only with explicit permission for foreground input.
+
+Prefer `background`, but do not assume it works for apps that expose only window chrome
+through AX. If `observe` returns `axEmpty: true` or no actionable AX rows exist, use
+`observe` with `vision: true` or `screenOnly: true` and act from screenshot-selected
+relative coordinates. Raw coordinate `click`/`hold`/`drag` do not snap and require the
+normal separate approval even in `background` mode. Ask for explicit permission before
+using `drive` or system input.
 
 For long forms, use `query` to select literal alternatives such as `AXCheckBox|AXTextField`.
 To verify a binary checkbox use `expect Alerts = 1` (on) or `expect Alerts = 0` (off).

@@ -1,21 +1,21 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping.
+**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path.
 
 [中文](../README.md) · [Install](installation.md) · [Examples](usage.md) · [Token-flow cursor and pointer](token-flow.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
 
-## Measured result
+## 0.4.0 Windows benchmark (0.5.x has not been re-timed)
 
 On Windows 11, against one real WinForms form, the same input values and the same observed snapshot, three alternating A/B rounds gave:
 
 | Call | Tool-internal median | Observation | Host programs | CUA calls |
 | --- | ---: | ---: | ---: | ---: |
 | `act`, baseline | 4200.68 ms | 2036.79 ms | 11 | 13 |
-| `act`, this version | **3249.16 ms** | **1100.13 ms** | **1** | 10 |
+| `act`, 0.4.0 version | **3249.16 ms** | **1100.13 ms** | **1** | 10 |
 | `act` + explicit `until`, baseline | 4169.60 ms | 2038.85 ms | 11 | 13 |
-| `act` + explicit `until`, this version | 4176.35 ms | 2040.86 ms | **1** | 13 |
+| `act` + explicit `until`, 0.4.0 version | 4176.35 ms | 2040.86 ms | **1** | 13 |
 
-Ordinary `act` reduced median tool-internal time by **22.65%** (951.52 ms), read the window three times instead of six, and still dispatched the same five inputs. This is **not a 100× speed-up**, and it excludes model generation time. With an explicit `until`, the plugin must keep checking for an early match; no wall-time saving was measured. [Full breakdown, raw data and limits](../BENCHMARK.md)
+The 0.4.0 ordinary `act` path reduced median tool-internal time by **22.65%** (951.52 ms), read the window three times instead of six, and still dispatched the same five inputs. This is **not a 100× speed-up**, and it excludes model generation time. With an explicit `until`, the plugin must keep checking for an early match; no wall-time saving was measured. These numbers belong to 0.4.0; 0.5.x has no new real-timing evidence. [Full breakdown, raw data and limits](../BENCHMARK.md)
 
 On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getState` reads from five to three for the same four dispatches. That is a read-count check, not a real-world timing result. [Task benchmark and reproduction](../BENCHMARK.md#task-延迟验证)
 
@@ -23,7 +23,7 @@ On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getStat
 
 - **Token-flow cursor:** while a DSH Web session is producing visible output, a Shouzhuo cursor overlay follows the recent visible delta rate. It sends no input, does not move the system pointer, and calls no model. See [the cursor and pointer guide](token-flow.md).
 - **Bundled `shouzhuo-cursor` skill:** instructions and assets for simulated mouse motion inside existing animations, not operating-system pointer control.
-- **Precise clicking:** a relative `click` or `hold` without an element ID is snapped to the smallest enabled interactive AX control that contains the point, using the latest window bounds and AX rectangles; the trace records `snapped: true`. Text fields are intentionally excluded. With `vision: true` the caller gets a screenshot alongside the AX tree, but a `screenOnly` canvas without an AX tree still uses raw coordinates. This is not a claim of physical millimetre precision.
+- **Precise clicking (conditional snapping):** a relative `click` or `hold` without an element ID is snapped to the smallest enabled interactive AX control containing the point only when the view is complete, usable AX rows exist, and the point lies inside their finite rectangles; the trace records `snapped: true`. A title-bar-only tree, missing geometry, text fields or a `screenOnly` canvas keep raw coordinates. `vision: true` adds a screenshot but does not supply missing snapping inputs. Screenshots plus AX are not a universal dual guarantee.
 - **Delayed `task` verification:** a `task` without an explicit `until` can batch verifiable field edits until the next required read or the end. Explicit `until` conditions and incomplete views keep the stepwise policy.
 
 ## Install

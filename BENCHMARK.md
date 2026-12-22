@@ -8,7 +8,7 @@
 
 所有轮次操作同一个真实 WinForms 测试窗口：4 个文本框、2 个复选框、`Save`、`Clear` 和一个回执标签。每次调用填入 `Name=Alice`、`Email=alice@example.com`、`Owner=Lee`，勾选 `Urgent`，保持 `Notify` 为假，然后按 `Save`。回执均为 `Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off`，标题变为 `Skydive Form Lab [saved]`。共 5 次已派发输入、0 次重复派发。
 
-两侧使用同一份脚本、同一窗口与控件、同一组输入，也使用相同的 Windows UI Automation 角色归一化。**基线**把新增的 `cua_run_code` 快路径（`src/inline.js` 与 `src/dsh.js` 的接入）关闭，并恢复旧版 `src/run.js` 的执行策略；**本版**打开这些改动。两边共用旧版没有的 Windows 兼容层，因为原版在本机无法正确识别控件。这个对照回答“新增快路径省多少”，不是“上游 0.3.0 在本机有多快”。
+两侧使用同一份脚本、同一窗口与控件、同一组输入，也使用相同的 Windows UI Automation 角色归一化。**基线**把新增的 `cua_run_code` 快路径（`src/inline.js` 与 `src/dsh.js` 的接入）关闭，并恢复旧版 `src/run.js` 的执行策略；**0.4.0 本版**打开这些改动。两边共用旧版没有的 Windows 兼容层，因为原版在本机无法正确识别控件。这个对照回答“新增快路径省多少”，不是“上游 0.3.0 在本机有多快”。以下表格的“本版”均指 0.4.0 优化侧；0.5.x 没有重测这套真实耗时。
 
 ## `act`：没有显式结束条件
 
@@ -58,7 +58,7 @@
 | 逐步验证（不开启 `deferEdits`） | 5 | 4 | `dispatched`，`Save` 被调用 |
 | 0.5.0 `task` 延迟验证 | **3** | 4 | `dispatched`，`Save` 被调用 |
 
-读取少了 2 次，输入没有增加也没有减少；`setValue` 的字段值仍为 `Ada`、`ada@example.com`，`Notify` 仍被勾上，保存按钮的 ID 4 在两条路径中都被调用。`node docs/task-read-benchmark.mjs` 可复现；`docs/task-read-benchmark.json` 记录原始计数。这个夹具没有真实 UI 自动化、模型规划或网络耗时，不能用来宣称端到端加速。真实 Windows 的时间结果仍只有上一节的 0.4.0 三轮 A/B。
+读取少了 2 次，输入没有增加也没有减少；`setValue` 的字段值仍为 `Ada`、`ada@example.com`，`Notify` 仍被勾上，保存按钮的 ID 4 在两条路径中都被调用。`node docs/task-read-benchmark.mjs` 可复现；`docs/task-read-benchmark.json` 记录原始计数。这个夹具没有真实 UI 自动化、模型规划或网络耗时，不能用来宣称端到端加速。真实 Windows 的时间结果仍只有前面 `act` 表格的 0.4.0 三轮 A/B；0.5.x 未重测。
 
 ## 改了什么
 

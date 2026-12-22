@@ -1,7 +1,7 @@
 {
   "name": "dsh-skydive",
-  "version": "0.5.0",
-  "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support, delayed task verification, precise geometric snapping, and a token-flow pointer.",
+  "version": "0.5.1",
+  "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support, conditional geometric snapping, delayed task verification, honest AX fallbacks, and a token-flow pointer.",
   "type": "module",
   "repository": {
     "type": "git",

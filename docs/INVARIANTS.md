@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [Windows 实测](../BENCHMARK.md) · [测试目录](https://github.com/qq123443/dsh-skydive/tree/main/test)
 
-这里列出 0.4.0 快路径与 0.5.0 `task` 延迟验证所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
+这里列出 0.4.0 快路径与 0.5.0 `task` 延迟验证所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。0.5.1 的 AX 外壳提示、最小化诊断与输入回执后缀由回归测试钉住，不改变这些前置条件。PTC 在同一个 `flow` 实例内复用同一轮的 guard 与改名映射；换实例后不保留，因此不扩大该保证。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
 
 ## 1. 快速路径的准入条件
 
@@ -48,7 +48,7 @@
 
 ## 3. Windows 方言归一
 
-**声明。** 对形如 `- [ID] RawRole ...` 的行，`normalizeRow`（`src/windows.js:11-20`）只改角色前缀以及复选框值的 `true`/`false`；不插入或删掉 ID，不改引号中的值。角色已经是 `AX*` 的行原样返回，所以 `normalizeTree(normalizeTree(t)) === normalizeTree(t)`（在输入是字符串或空值时）。`summarize` 先归一再切行（`src/surface.js:36`），因此完整树、可访问文本和斜杠 ID 走同一套逻辑。
+**声明。** 对形如 `- [ID] RawRole ...` 的行，`normalizeRow`（`src/windows.js:11-20`）只改角色前缀以及复选框值的 `true`/`false`；不插入或删掉 ID，不改引号中的值。角色已经是 `AX*` 的行原样返回，所以 `normalizeTree(normalizeTree(t)) === normalizeTree(t)`（在输入是字符串或空值时）。`summarize` 先归一再切行（`src/surface.js:38`），因此完整树、可访问文本和斜杠 ID 走同一套逻辑。
 
 **检查。** `test/windows.test.js` 固定真实样例的 10 种角色映射，单独验证 `AXTextField` 值 `"true"` 不被当成复选框改写，并确认 `[42/17061640/5]`、`[42/526454]` 仍可被 `command`、`describe` 和段落读取识别。把 `/` 从 ID 正则去掉会立刻使「Windows rows retain slash IDs …」与「Windows text areas remain readable …」失败。
 

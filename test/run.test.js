@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { run } from '../src/run.js'
+import { run, validate } from '../src/run.js'
 import { connect } from '../src/connection.js'
 import { caps, fixture, output, finish } from './fixture.js'
 
@@ -43,6 +43,16 @@ test('validate full static batch before any host call', async () => {
   await assert.rejects(execute(d, { plan: 'invoke 1', mode: null }))
   await assert.rejects(execute(d, { plan: 'invoke 1', rounds: 7 }))
   assert.equal(d.calls.length, 0)
+})
+
+test('invalid-operation hint lists only accepted operations', () => {
+  assert.throws(
+    () => validate({ op: 'apply', app: 'Fixture' }),
+    error => {
+      assert.match(error.message, /Use op=status\|apps\|windows\|observe\|watch\|act\|task\|history\|stop$/)
+      return true
+    },
+  )
 })
 
 test('multiple visible windows, unknown lock and mismatched frame block inputs', async () => {
@@ -462,4 +472,36 @@ test('a truncated tree is reread once with a larger bound before exact-title wor
   assert.deepEqual(bounds, [1200, 4000])
   assert.equal(r.incomplete, false)
   assert.match(r.tree, /Count 0/)
+})
+
+test('title-bar-only accessibility is reported as axEmpty, not as an app control surface', async () => {
+  const d = fixture()
+  d.tree = '- [1] AXWindow focused "SkydiveLight"\n' +
+    '  - [2] AXGroup "系统菜单栏" automationId="TitleBar"\n' +
+    '    - [3] AXButton "关闭" automationId="Close"\n' +
+    '      - [4] AXMenuItem "系统"'
+  const blind = await execute(d, { op: 'observe' })
+  assert.equal(blind.axEmpty, true)
+  assert.match(blind.tree, /AXTitleBar|TitleBar/)
+
+  const mac = fixture()
+  mac.tree = '- [1] AXWindow "Native"\n' +
+    '  - [2] AXTitleBar\n' +
+    '    - [3] AXButton "Close"\n' +
+    '  - [4] AXButton "Run"'
+  const mixed = await execute(mac, { op: 'observe' })
+  assert.notEqual(mixed.axEmpty, true)
+
+  const screen = fixture()
+  const imageOnly = await execute(screen, { op: 'observe', screenOnly: true })
+  assert.notEqual(imageOnly.axEmpty, true)
+})
+
+test('a known minimized window is not screenshotted and asks the caller to restore it', async () => {
+  const d = fixture()
+  for (const window of d.windows) window.isOnScreen = false
+  await assert.rejects(execute(d, { op: 'observe', windowId: 'main', vision: true }),
+    /Window is minimized or off screen\. Restore it, then observe again\./)
+  assert.equal(d.calls.filter(c => c.method === 'screenshot').length, 0)
+  assert.equal(inputs(d).length, 0)
 })

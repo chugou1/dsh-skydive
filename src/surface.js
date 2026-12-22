@@ -11,6 +11,9 @@ export const costly = /\b(send|submit|purchase|pay|buy|checkout|delete|remove|tr
 const transientRead = /NATIVE_ERROR|AXError|Accessibility read .*failed|AXFocusedWindow|error -2520\d/i
 const pointerRoles = new Set(['AXButton', 'AXLink', 'AXCheckBox', 'AXRadioButton', 'AXMenuItem',
   'AXMenuButton', 'AXPopUpButton', 'AXTab', 'AXSwitch', 'AXDisclosureTriangle', 'AXComboBox'])
+const interactiveRoles = new Set([...pointerRoles, 'AXTextField', 'AXTextArea', 'AXSecureTextField',
+  'AXSearchField', 'AXSlider', 'AXIncrementor'])
+const titleChrome = /\bAXTitleBar\b|automationId="TitleBar"/
 
 // Reads are idempotent, so a transient accessibility failure can be retried.
 // Never apply this to input calls: a timed-out input may already have landed.
@@ -34,18 +37,39 @@ export function indexRows(visible) {
   return elements
 }
 
+// Some desktop toolkits expose only the native title bar through accessibility.
+// Count usable content controls and ignore a title-bar subtree (including its
+// minimize/maximize/close buttons) so callers do not mistake chrome for an app UI.
+function countInteractive(rows) {
+  let titleIndent = -1
+  let count = 0
+  for (const row of rows) {
+    const indent = /^\s*/.exec(row)[0].length
+    if (titleIndent >= 0 && indent <= titleIndent) titleIndent = -1
+    if (titleIndent >= 0) continue
+    if (titleChrome.test(row)) { titleIndent = indent; continue }
+    const role = /^\s*-?\s*\[[^\]]+\]\s+(?:focused\s+)?(AX[A-Za-z]+)\b/.exec(row)?.[1]
+    if (interactiveRoles.has(role)) count++
+  }
+  return count
+}
+
 export function summarize(state, image) {
   const rows = normalizeTree(state.tree).split('\n')
   const visible = rows.filter(row => !secure.test(row))
   const tree = visible.join('\n')
   const elements = indexRows(visible)
-  const bounds = state.windows?.find(w => w.windowId === state.windowId)?.bounds
+  const axControls = countInteractive(rows)
+  const window = state.windows?.find(w => w.windowId === state.windowId)
+  const bounds = window?.bounds
   const material = [state.appHandle, state.windowId, state.focusedWindowId, bounds, state.truncated,
     state.hasUnreadableElements, tree, image?.attachment?.attachmentId ?? image?.attachmentId]
   const frame = createHash('sha256').update(JSON.stringify(material)).digest('hex').slice(0, 24)
   return { frame, tree, elements, image, bounds, at: performance.now(), time: Date.now(),
     snapshotId: state.snapshotId, focused: state.focusedWindowId,
+    onScreen: window?.isOnScreen,
     secureFocus: rows.some(row => secure.test(row) && /\bfocused\b/.test(row)),
+    axControls, axEmpty: axControls === 0,
     incomplete: Boolean(state.truncated || state.hasUnreadableElements) }
 }
 
@@ -67,6 +91,7 @@ export function publicFrame(view, query, prior) {
   }
   if (text.length > 12000) result.incomplete = true
   result.tree = text.slice(0, 12000)
+  if (view.axEmpty) result.axEmpty = true
   if (view.image) result.image = view.image
   return result
 }
@@ -256,8 +281,25 @@ export class Surface {
         throw new Error('Unexpected observation target')
       }
     }
-    const image = vision || screenOnly ? await retryRead(() => this.call('screenshot', { appHandle, windowId }), this.signal) : undefined
+    let image
+    if (vision || screenOnly) {
+      const window = state.windows?.find(w => w.windowId === windowId)
+      if (window?.isOnScreen === false) {
+        throw new Error('Window is minimized or off screen. Restore it, then observe again.')
+      }
+      try {
+        image = await retryRead(() => this.call('screenshot', { appHandle, windowId }), this.signal)
+      } catch (error) {
+        if (/minimi[sz]ed|not on screen|off[- ]screen|hidden|not visible/i.test(error?.message ?? '')) {
+          throw new Error('Window is minimized or off screen. Restore it, then observe again. ' + error.message)
+        }
+        throw error
+      }
+    }
     const next = summarize(state, image)
+    // A screen-only observation deliberately has no AX tree; it is not an
+    // accessibility-blind window. Keep axEmpty for tree-bearing observations.
+    if (screenOnly) next.axEmpty = false
     this.metrics.reads++
     this.metrics.observeMs += performance.now() - start
     if (this.view?.frame === next.frame) this.metrics.unchanged++

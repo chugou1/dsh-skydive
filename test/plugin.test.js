@@ -536,3 +536,62 @@ test('host-side streaming task batches adjacent field edits with the same verifi
   assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.value), ['Ada', 'ada@example.com'])
   assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 1)
 })
+
+test('a title-bar-only AX tree warns against trusting labels as app UI', async () => {
+  const h = harness()
+  h.d.tree = '- [1] AXWindow focused "Android Studio"\n' +
+    '  - [2] AXGroup automationId="TitleBar"\n' +
+    '    - [3] AXButton "关闭" automationId="Close"'
+  const observed = await h.call({ op: 'observe', app: 'Fixture' })
+  assert.equal(observed.axEmpty, true)
+  const { guidance } = JSON.parse(h.tool.output.render({}, observed)[0].text)
+  assert.match(guidance, /no usable app controls/)
+  assert.match(guidance, /vision:true/)
+  assert.match(guidance, /screenOnly:true/)
+})
+
+test('the acknowledged-inputs suffix appears only after a dispatch', async () => {
+  const before = harness()
+  const first = before.d.call
+  before.d.call = async (method, params, signal) => {
+    if (method === 'getState') throw new Error('boom before input')
+    return first(method, params, signal)
+  }
+  await assert.rejects(before.call({ op: 'observe', app: 'Fixture' }), error =>
+    error.message === 'boom before input' && !/acknowledged inputs/.test(error.message))
+
+  const after = harness()
+  const second = after.d.call
+  let reads = 0
+  after.d.call = async (method, params, signal) => {
+    if (method === 'getState' && ++reads === 2) throw new Error('boom after input')
+    return second(method, params, signal)
+  }
+  await assert.rejects(after.call({ op: 'act', app: 'Fixture', windowId: 'main',
+    mode: 'background', plan: 'invoke 1' }), /boom after input \(1 acknowledged inputs/)
+})
+
+test('window selection feedback distinguishes several visible windows from none', async () => {
+  const h = harness()
+  for (const window of h.d.windows) window.isOnScreen = false
+  const blocked = await h.call({ op: 'observe', app: 'Fixture' })
+  assert.equal(blocked.status, 'select-window')
+  const guidance = JSON.parse(h.tool.output.render({}, blocked)[0].text).guidance
+  assert.match(guidance, /Restore the target window/)
+
+  const hint = JSON.parse(h.tool.output.render({}, { status: 'select-window', windows: [
+    { windowId: 'a', isOnScreen: true }, { windowId: 'b', isOnScreen: true },
+  ] })[0].text).guidance
+  assert.match(hint, /Choose one windowId/)
+})
+
+test('the PTC shortcut requires run_code to be declared for this tool step', async () => {
+  const h = harness()
+  h.entries.set('run_code', h.entries.get('cua_run_code'))
+  const answer = await h.call({ op: 'status' }, { parent: {} })
+  assert.equal(answer.status, 'ptc')
+  await assert.rejects(h.call({ op: 'status' }, {
+    parent: {}, toolStep: { declares: tool => tool.name === 'cua_flow' },
+  }), /Enable Computer Use/)
+  assert.match(h.tool.guidance.text, /axEmpty:true.*vision:true.*screenOnly:true/)
+})

@@ -3,14 +3,17 @@ import { connect } from './connection.js'
 import { run, validate } from './run.js'
 import { compile } from './workflow.js'
 import { Snapshot } from './snapshot.js'
+import { checkRename, parseTable, renameIndex } from './table.js'
 
 export function connectFlow(getTools, plan) {
   const handles = new Map()
   const snapshot = new Snapshot()
+  const guard = { key: null }
   const history = []
+  let renames
   let current
   const driver = {
-    transport: 'ptc', snapshot,
+    transport: 'ptc', snapshot, guard,
     async call(method, params, signal) {
       signal.throwIfAborted()
       const result = await getTools().cua({ method, params })
@@ -37,9 +40,11 @@ export function connectFlow(getTools, plan) {
     },
     plan: plan ?? (() => { throw new Error('For model planning use the standard preset or supply a chunk source') }),
   }
-  async function flow(args) {
-    args = compile(args)
+  async function flow(input) {
+    const request = input
+    const args = compile(request)
     validate(args)
+    checkRename(renames, request)
     if (args.op === 'history') return { runs: structuredClone(history) }
     if (args.op === 'stop') {
       current?.abort()
@@ -50,6 +55,9 @@ export function connectFlow(getTools, plan) {
     try {
       const signal = AbortSignal.any([current.signal, AbortSignal.timeout(120000)])
       const result = await run(args, driver, signal)
+      if (args.op === 'observe' && (result.table || result.columns)) {
+        renames = renameIndex(result.table ?? parseTable(result.paragraphs))
+      }
       history.push({ op: args.op, status: result.status ?? 'ok', ...result.metrics })
       if (history.length > 20) history.shift()
       return result
