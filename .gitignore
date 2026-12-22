@@ -1,0 +1,12 @@
+.local/
+node_modules/
+*.tgz
+.DS_Store
+coverage/
+.pnpm-store/
+.local-bench.*/
+*.log
+.env
+.env.*
+.npmrc
+.credentials.yaml
