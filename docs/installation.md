@@ -49,6 +49,8 @@ dsh plugin --profile web add "$PWD/$(npm pack --silent)"
 
 接受结果应包含 `caps` 与 `transport`。`caps.sessionLocked` 必须为 `false`。随后用 `windows` 确认可见窗口，再用 `observe` 读取指定窗口；不要直接在没有观察的情况下猜控件编号。
 
+0.5.0 的 Web 客户端启用后，当前主视图会话开始输出时应能看到流式光标；它不影响 `cua_flow` 的可用性。若只看到旧的工具而没有光标，完全退出并重新打开对应客户端，确认插件仍启用，并参见[流式光标与动效](token-flow.md)。
+
 ## 常见问题
 
 | 现象 | 检查方法 |
@@ -56,7 +58,7 @@ dsh plugin --profile web add "$PWD/$(npm pack --silent)"
 | 找不到 `cua_flow` | 检查安装的是 Web 还是 Desktop 配置、是否重启并新建了会话、工具预设在当前会话是否启用 |
 | 返回 `ptc` | 按 [程序预设](configuration.md#程序预设) 初始化桥接，或使用标准预设 |
 | 只能看到计划 | 省略 `mode` 默认是预览。核对后再显式传 `background` |
-| Windows 控件不可操作 | 先 `observe` 看角色是否已变为 `AX*` 方言；0.4.0 包含 Windows UI Automation 归一化 |
+| Windows 控件不可操作 | 先 `observe` 看角色是否已变为 `AX*` 方言；0.5.0 包含 Windows UI Automation 归一化（0.4.0 起） |
 | 后台看不到鼠标 | 指针只是显示层，见 [虚拟指针](configuration.md#虚拟指针)；快捷键和粘贴没有指针轨迹 |
 | 桌面锁定、拒绝访问或权限被拒 | 停止输入，解锁并核实 DSH 权限，再重新观察 |
 | 重复执行了已经成功的操作 | 输入不会自动回滚。先 [检查回执](reference.md#回执与恢复) 与当前窗口 |

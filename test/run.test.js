@@ -8,6 +8,23 @@ const execute = (driver, args, signal = new AbortController().signal) =>
   run({ op: 'act', mode: 'background', app: 'Fixture', timeoutMs: 2, ...args }, driver, signal)
 const inputs = d => d.calls.filter(c => d.caps.methods.includes(c.method))
 
+function editableTaskFixture() {
+  const d = fixture()
+  d.deferEdits = true
+  d.tree = '- [1] AXTextField valueWritable=true "Name" = "Old"\n' +
+    '- [2] AXTextField valueWritable=true "Email" = "old@example.com"\n' +
+    '- [3] AXCheckBox "Notify" = "0"\n- [4] AXButton "Save"'
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    const response = await call(method, params, signal)
+    if (method === 'setValue' && params.elementId === '1') d.tree = d.tree.replace('"Old"', JSON.stringify(params.value))
+    if (method === 'setValue' && params.elementId === '2') d.tree = d.tree.replace('"old@example.com"', JSON.stringify(params.value))
+    if (method === 'invoke' && params.elementId === '3') d.tree = d.tree.replace('"Notify" = "0"', '"Notify" = "1"')
+    return response
+  }
+  return d
+}
+
 test('preview and guide emit steps without input, wait or approval', async () => {
   for (const mode of [undefined, 'guide']) {
     const d = fixture()
@@ -138,6 +155,117 @@ test('guide returns window-relative markers and hold input keeps its duration', 
   await execute(d, { plan: 'hold 150 170 600' })
   assert.equal(inputs(d)[0].params.holdMs, 600)
   await assert.rejects(execute(d, { plan: 'activate' }), /drive/)
+})
+
+test('coordinate clicks snap to the innermost AX control box and keep the click kind', async () => {
+  const d = fixture()
+  d.windows[1].bounds = { x: 100, y: 50, width: 400, height: 300 }
+  d.tree = '- [30] AXButton "Outer" bounds=[150,100,200,100]\n' +
+    '- [31] AXButton "Inner" bounds=[200,120,80,40]\n' +
+    '- [32] AXButton disabled "Disabled" bounds=[200,120,80,40]'
+  const r = await execute(d, { plan: 'click 350 300 right' })
+  const click = inputs(d).find(item => item.method === 'click')
+  assert.equal(click.params.elementId, '31')
+  assert.equal(click.params.snapshotId, '1')
+  assert.equal(click.params.mouseButton, 'right')
+  assert.equal(click.params.relative, undefined)
+  assert.equal(click.params.x, undefined)
+  assert.equal(r.trace[0].snapped, true)
+  assert.equal(d.calls.filter(item => item.method === 'getState').every(item => item.params.details === true), true)
+})
+
+test('off-target and disabled coordinate clicks keep a direct relative-pointer fallback', async () => {
+  const d = fixture()
+  d.windows[1].bounds = { x: 100, y: 50, width: 400, height: 300 }
+  d.tree = '- [31] AXButton disabled "Disabled" bounds=[180,110,80,40]\n' +
+    '- [32] AXStaticText "Label" bounds=[180,110,80,40]\n' +
+    '- [33] AXTextField "Name" bounds=[180,110,80,40]'
+  for (const [point, expected] of [['700 500', { x: 700, y: 500 }], ['300 267', { x: 300, y: 267 }]]) {
+    const fresh = fixture()
+    Object.assign(fresh, { tree: d.tree, windows: d.windows })
+    await execute(fresh, { plan: `click ${point}` })
+    const click = inputs(fresh).find(item => item.method === 'click')
+    assert.equal(click.params.relative, true)
+    assert.equal(click.params.x, expected.x)
+    assert.equal(click.params.y, expected.y)
+    assert.equal(click.params.elementId, undefined)
+  }
+})
+
+test('a held click inside an AX control uses its element target and keeps the hold duration', async () => {
+  const d = fixture()
+  d.windows[1].bounds = { x: 100, y: 50, width: 400, height: 300 }
+  d.tree = '- [30] AXButton "Go" bounds=[180,110,80,40]'
+  const r = await execute(d, { plan: 'hold 350 300 600' })
+  const click = inputs(d).find(item => item.method === 'click')
+  assert.equal(click.params.elementId, '30')
+  assert.equal(click.params.holdMs, 600)
+  assert.equal(click.params.relative, undefined)
+  assert.equal(r.trace[0].snapped, true)
+})
+
+test('streaming planner batches adjacent edits and verifies them before the next action', async () => {
+  const d = editableTaskFixture()
+  const reads = () => d.calls.filter(c => c.method === 'getState').length
+  const marks = []
+  d.plan = async function* () {
+    yield output('fill Name = Ada\n')
+    marks.push(reads())
+    yield output('fill Email = ada@example.com\n')
+    marks.push(reads())
+    yield output('check Notify\n')
+    marks.push(reads())
+    yield output('find Save\n')
+    marks.push(reads())
+    yield finish
+  }
+  const r = await execute(d, { op: 'task', goal: 'update contact details' })
+  assert.equal(r.status, 'dispatched')
+  assert.equal(marks[0], marks[1])
+  assert.equal(marks[1], marks[2])
+  assert.equal(marks[3], marks[2] + 1)
+  // One initial read, one settlement read for the three deferred edits, and
+  // one read to verify the independent find/submit action.
+  assert.equal(r.metrics.reads, 3)
+  assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.value), ['Ada', 'ada@example.com'])
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '3').length, 1)
+})
+
+test('a failed deferred planner postcondition stops before the next planner action', async () => {
+  const d = editableTaskFixture()
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    if (method === 'setValue' && params.elementId === '1') {
+      d.calls.push({ method, params })
+      return { dispatched: true }
+    }
+    return call(method, params, signal)
+  }
+  d.plan = async function* () {
+    yield output('fill Name = Ada\n')
+    yield output('fill Email = ada@example.com\n')
+    yield output('invoke 4\n')
+    yield finish
+  }
+  const r = await execute(d, { op: 'task', goal: 'update contact details' })
+  assert.equal(r.status, 'value-mismatch')
+  assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.elementId), ['1', '2'])
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 0)
+})
+
+test('a planner task with until never defers an edit across a possible confirmation', async () => {
+  const d = editableTaskFixture()
+  let before, after
+  d.plan = async function* () {
+    before = d.calls.filter(c => c.method === 'getState').length
+    yield output('fill Name = Ada\n')
+    after = d.calls.filter(c => c.method === 'getState').length
+    yield output('find Save\ndone\n')
+    yield finish
+  }
+  const r = await execute(d, { op: 'task', goal: 'update contact details', until: 'Saved' })
+  assert.equal(after, before + 1)
+  assert.equal(r.status, 'unverified')
 })
 
 test('canvas mode uses only authorized screenshots, rejects typing and text conditions', async () => {

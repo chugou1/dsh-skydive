@@ -120,6 +120,9 @@ export function apply(ctx, config = {}) {
     scope.skills.register({ name: 'cua-flow', provider: name, source: 'runtime',
       description: 'Stream desktop actions, watch a window and verify a multi-step UI task with cua_flow.',
       content: readFileSync(new URL('../SKILL.md', import.meta.url), 'utf8') })
+    scope.skills.register({ name: 'shouzhuo-cursor', provider: name, source: 'runtime',
+      description: '动画中的鼠标动效设计：指向、悬停、点击、拖放与名牌跟随；不操作系统鼠标。',
+      content: readFileSync(new URL('../skills/shouzhuo-cursor/SKILL.md', import.meta.url), 'utf8') })
   })
   ctx.tools.register({
     name: 'cua_flow', parameters: schema, output: { schema: {}, render },

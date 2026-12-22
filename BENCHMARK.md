@@ -49,11 +49,25 @@
 
 有 `until` 时不能只看最终回执：条件可能在第一个字段后已经成立，若合并动作就会继续提交超过用户要求的操作。本版仍然每步读取以保证“不越过早出现的满足条件”，所以这里只有 `cua_run_code` 宿主机段数变少，没有墙钟收益。这个结果和普通 `act` 的收益必须分开看。
 
+## task 延迟验证
+
+0.5.0 把同一套有边界的延迟验证扩展到没有显式 `until` 的 `task`。这里只对照**读取次数**，不把模拟调用的毫秒数当作真实速度：`task` 在同一个确定性的内存夹具里依次填 `Name=Ada`、填 `Email=ada@example.com`、勾 `Notify`、触发 `Save`；`fixture` 会在 `setValue`/`invoke` 后立即更新临时树，模拟一次`getState` 约等于把值同步回读。两条路径都使用同一版 `src/run.js`，只切换 `driver.deferEdits`。
+
+| 路径 | `getState` 读取 | 已派发输入 | 最终状态 |
+| --- | ---: | ---: | --- |
+| 逐步验证（不开启 `deferEdits`） | 5 | 4 | `dispatched`，`Save` 被调用 |
+| 0.5.0 `task` 延迟验证 | **3** | 4 | `dispatched`，`Save` 被调用 |
+
+读取少了 2 次，输入没有增加也没有减少；`setValue` 的字段值仍为 `Ada`、`ada@example.com`，`Notify` 仍被勾上，保存按钮的 ID 4 在两条路径中都被调用。`node docs/task-read-benchmark.mjs` 可复现；`docs/task-read-benchmark.json` 记录原始计数。这个夹具没有真实 UI 自动化、模型规划或网络耗时，不能用来宣称端到端加速。真实 Windows 的时间结果仍只有上一节的 0.4.0 三轮 A/B。
+
 ## 改了什么
 
 1. **Windows 控件方言**：[src/windows.js](src/windows.js) 将 UI Automation 的 `Window`、`Edit`、`CheckBox`、`Document` 等角色归一为插件已有的 `AX*` 方言，把复选框 `true`/`false` 归一为 `1`/`0`，并保留含斜杠的控件 ID。没有这一步，`observe` 的 `incomplete` 和后续定位无法在 Windows 表单上正常工作。
 2. **`cua_run_code` 内执行**：满足“后台、无截图、无过滤、无逐条回执、无高风险字段值”的完整 `act` 计划可直接在已授权程序内通过同一个 `run()` 引擎执行，不再为每个 `fill`/`find` 回到模型侧请求下一个程序。需要审批或遇到未知情况时仍交回宿主。
 3. **延迟验证**：安全编辑可以连续派发，但提交、计划结束、显式 `until`、观察条件变化或存在高风险字段时，会先读取并核对所有待验证修改；不一致则回到 `value-mismatch`，不继续提交。单元测试覆盖了静默拒绝、最后一个编辑后直接结束、以及提前满足 `until` 三类反例。
+4. **`task` 的合并读取**：0.5.0 允许没有 `until` 的 `task` 也把有 `postcondition` 的 `fill`/`check`/`uncheck` 延迟到下一次必须读取或结束前统一验证；遇到非安全步骤仍先清理待验证队列。显式 `until`、不完整视图、安全焦点、缺少可检查条件等情况仍不合并。
+5. **几何吸附**：`click`/`hold` 没有显式引用控件时，用最新读取的窗口 `bounds` 与 AX 元素矩形把 0–999 相对坐标落到命中的最小可交互控件，并从元素 ID 派发；文本输入控件不参与吸附。
+6. **流式光标与技能**：Web overlay 的光标只跟当前会话可见输出的增量速度，不操作电脑；包内新增 `shouzhuo-cursor` 技能。两项都不改变上表的电脑操作数字。
 
 ## 复现、范围与失败样本
 

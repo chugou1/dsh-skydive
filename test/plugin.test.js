@@ -6,7 +6,7 @@ import { inlineEligible } from '../src/inline.js'
 import { fixture, output, finish } from './fixture.js'
 
 function harness({ raw = false, planner, config } = {}) {
-  const d = fixture(), listeners = {}, entries = new Map(), questions = [], requests = []
+  const d = fixture(), listeners = {}, entries = new Map(), questions = [], requests = [], skills = []
   const programs = []
   const name = raw ? 'cua' : 'cua_run_code'
   entries.set(name, { name })
@@ -20,7 +20,11 @@ function harness({ raw = false, planner, config } = {}) {
   let shutdown
   const ctx = {
     on(event, fn) { listeners[event] = fn },
-    inject(_, fn) { fn({ skills: { register: skill => { assert.ok(skill.content.includes('cua_flow')) } } }) },
+    inject(_, fn) { fn({ skills: { register: skill => {
+      assert.ok(['cua-flow', 'shouzhuo-cursor'].includes(skill.name))
+      assert.ok(skill.content.length > 100)
+      skills.push(skill)
+    } } }) },
     effect(fn) { shutdown = fn() },
     get: key => services[key],
     tools: {
@@ -53,7 +57,7 @@ function harness({ raw = false, planner, config } = {}) {
   const exec = { agent, signal: new AbortController().signal, toolStep: step }
   apply(ctx, config)
   const tool = entries.get('cua_flow')
-  return { d, programs, tool, entries, questions, requests, services, shutdown, listeners, agent,
+  return { d, programs, tool, entries, questions, requests, services, skills, shutdown, listeners, agent,
     call: (args, overrides) => tool.execute(args, { ...exec, ...overrides }) }
 }
 
@@ -501,4 +505,34 @@ test('the program fast path rejects previews, unattended outputs and risky plan 
   }
   // until is allowed into the inner runner, where batching is explicitly disabled.
   assert.equal(inlineEligible({ ...base, until: 'Saved' }), true)
+})
+
+test('host-side streaming task batches adjacent field edits with the same verification', async () => {
+  const h = harness({
+    planner: async function* () {
+      yield output('fill Name = Ada\n')
+      yield output('fill Email = ada@example.com\n')
+      yield output('check Notify\n')
+      yield output('find Save\n')
+      yield finish
+    },
+  })
+  const d = h.d
+  d.tree = '- [1] AXTextField valueWritable=true "Name" = "Old"\n' +
+    '- [2] AXTextField valueWritable=true "Email" = "old@example.com"\n' +
+    '- [3] AXCheckBox "Notify" = "0"\n- [4] AXButton "Save"'
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    const response = await call(method, params, signal)
+    if (method === 'setValue' && params.elementId === '1') d.tree = d.tree.replace('"Old"', JSON.stringify(params.value))
+    if (method === 'setValue' && params.elementId === '2') d.tree = d.tree.replace('"old@example.com"', JSON.stringify(params.value))
+    if (method === 'invoke' && params.elementId === '3') d.tree = d.tree.replace('"Notify" = "0"', '"Notify" = "1"')
+    return response
+  }
+  const r = await h.call({ op: 'task', app: 'Fixture', windowId: 'main', mode: 'background',
+    goal: 'update contact details' })
+  assert.equal(r.status, 'dispatched')
+  assert.equal(r.metrics.reads, 3)
+  assert.deepEqual(d.calls.filter(c => c.method === 'setValue').map(c => c.params.value), ['Ada', 'ada@example.com'])
+  assert.equal(d.calls.filter(c => c.method === 'invoke' && c.params.elementId === '4').length, 1)
 })

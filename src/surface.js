@@ -9,6 +9,8 @@ const secure = /AXSecureTextField|AXSecureInput|password(?:field| edit)|密码�
 const actionable = /^\s*-?\s*\[([\w.:/\-]+)\]\s+/
 export const costly = /\b(send|submit|purchase|pay|buy|checkout|delete|remove|trash|erase|confirm|post|publish|transfer|allow|grant|install|subscribe|share|discard|sign in|password|token|secret)\b|发送|提交|支付|购买|删除|移除|确认|转账|授权|发布|分享|密码|密钥|安装|允许/iu
 const transientRead = /NATIVE_ERROR|AXError|Accessibility read .*failed|AXFocusedWindow|error -2520\d/i
+const pointerRoles = new Set(['AXButton', 'AXLink', 'AXCheckBox', 'AXRadioButton', 'AXMenuItem',
+  'AXMenuButton', 'AXPopUpButton', 'AXTab', 'AXSwitch', 'AXDisclosureTriangle', 'AXComboBox'])
 
 // Reads are idempotent, so a transient accessibility failure can be retried.
 // Never apply this to input calls: a timed-out input may already have landed.
@@ -69,6 +71,33 @@ export function publicFrame(view, query, prior) {
   return result
 }
 
+// A pointer coordinate is a ratio of the same window frame that AX bounds use.
+// Snap only when it lands inside a single visible, enabled, action-bearing
+// control. Overlapping boxes are resolved by the smallest (innermost) target.
+// Static text, groups and text areas deliberately stay raw so the caller keeps
+// control over a caret position inside them.
+export function targetAt(view, x, y) {
+  const bounds = view?.bounds
+  if (!bounds || !(bounds.width > 0) || !(bounds.height > 0) ||
+      !Number.isFinite(x) || !Number.isFinite(y) || view.incomplete) return null
+  const px = bounds.x + x / 1000 * bounds.width
+  const py = bounds.y + y / 1000 * bounds.height
+  let found = null
+  let smallest = Infinity
+  for (const [id, row] of view.elements ?? []) {
+    if (!row || /\bdisabled\b/.test(row)) continue
+    const role = /^\s*-?\s*\[[^\]]+\]\s+(?:focused\s+)?(AX[A-Za-z]+)\b/.exec(row)?.[1]
+    if (!pointerRoles.has(role)) continue
+    const rect = /\bbounds=\[([^\]]+)\]/.exec(row)?.[1].split(',').map(Number)
+    if (rect?.length !== 4 || !rect.every(Number.isFinite)) continue
+    const [rx, ry, width, height] = rect
+    if (!(width > 0) || !(height > 0) || px < rx || px > rx + width || py < ry || py > ry + height) continue
+    const area = width * height
+    if (area < smallest) { smallest = area; found = { id, row, rect } }
+  }
+  return found
+}
+
 export function satisfies(view, assertion) {
   return checkboxMatches(view, assertion) ?? contains(view.tree, assertion)
 }
@@ -116,6 +145,11 @@ export function resolve(step, view, target, mode) {
     row = view.elements.get(id)
     if (!row || /\bdisabled\b/.test(row)) throw new Error('Missing, ambiguous or disabled element. Observe again.')
   }
+  let snapped = false
+  if ((step.op === 'click' || step.op === 'hold') && id === undefined) {
+    const hit = targetAt(view, step.x, step.y)
+    if (hit) { id = hit.id; row = hit.row; snapped = true }
+  }
   const element = { snapshotId: view.snapshotId, elementId: id }
   const point = { x: step.x, y: step.y, relative: true }
   let method, params
@@ -136,7 +170,7 @@ export function resolve(step, view, target, mode) {
       break
     case 'hold':
       method = 'click'
-      params = { ...point, holdMs: step.ms }
+      params = { ...(row ? element : point), holdMs: step.ms }
       break
     case 'click':
       method = 'click'
@@ -182,7 +216,8 @@ export function resolve(step, view, target, mode) {
     step.mods.some(m => ['control', 'command', 'win'].includes(m)) && !['a', 'c', 'f', 'l', 't', 'tab'].includes(step.key))
   const approval = system || (step.op === 'paste' && /[\n\t]/.test(step.text)) || step.op === 'activate' || keyRisk || costly.test(row?.split(' actions=')[0] ?? '') || costly.test(step.text ?? '') ||
     (!row && ['click', 'hold', 'drag'].includes(step.op))
-  return { op, approval, label: row?.slice(0, 240) ?? '', marker: mode === 'guide' ? marker(step, row, view.bounds) : null }
+  return { op, approval, snapped, label: row?.slice(0, 240) ?? '',
+    marker: mode === 'guide' ? marker(step, row, view.bounds) : null }
 }
 
 // A surface never outlives a single bounded execution.
@@ -197,7 +232,9 @@ export class Surface {
     const { mode, screenOnly, vision } = this.args
     let state = { appHandle, windowId, tree: '' }
     if (!screenOnly) {
-      const details = mode === 'guide' ? { details: true } : {}
+      // Bounds are part of the click surface: coordinate clicks can be
+      // snapped to the exact AX control box instead of trusting a point.
+      const details = { details: true }
       if (this.target.first) {
         state = this.target.first
         delete this.target.first

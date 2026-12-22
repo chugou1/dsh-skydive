@@ -219,7 +219,10 @@ export async function run(args, driver, signal, stats = metrics()) {
     const deferred = []
     // A pending `until` can become true after any edit. Never defer past a
     // confirmation: the sequential path must be able to stop at that point.
-    const batchEdits = driver.deferEdits === true && !!steps && args.until === undefined
+    // A streaming planner may also defer adjacent edits: the next non-edit
+    // line (or the end of the stream) settles and verifies all of them first.
+    const batchEdits = driver.deferEdits === true && args.until === undefined &&
+      (!!steps || args.op === 'task')
     const settle = async () => {
       if (!deferred.length) return
       const checks = deferred.splice(0)
@@ -336,6 +339,7 @@ export async function run(args, driver, signal, stats = metrics()) {
       }
       if (!live) {
         trace.push({ op: step.op, preview: step, approval: action.approval, label: action.label,
+          ...(action.snapped && { snapped: true }),
           ...(mode === 'guide' && { marker: action.marker }) })
         continue
       }
@@ -374,7 +378,8 @@ export async function run(args, driver, signal, stats = metrics()) {
       stats.dispatched++
       surface.dirty = true
       acted = true
-      trace.push({ op: step.op, ms: Math.round((now() - sent) * 100) / 100 })
+      trace.push({ op: step.op, ms: Math.round((now() - sent) * 100) / 100,
+        ...(action.snapped && { snapped: true }) })
       if (closing) {
         const matches = view => dialogClosed(view, closing.name, closing.receipt, dialog.menu)
         if (!await surface.poll({ matches, timeout })) return result('unverified')

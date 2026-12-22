@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-22",
+  "kind": "deterministic mock; not a timing benchmark",
+  "notes": "Same fixture and same src/run.js; only driver.deferEdits differs. A getState call updates no real UI.",
+  "records": [
+    {
+      "round": 1,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "stepwise",
+      "deferEdits": false,
+      "status": "dispatched",
+      "reads": 5,
+      "getStateCalls": 5,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    },
+    {
+      "round": 1,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "batched",
+      "deferEdits": true,
+      "status": "dispatched",
+      "reads": 3,
+      "getStateCalls": 3,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    },
+    {
+      "round": 2,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "stepwise",
+      "deferEdits": false,
+      "status": "dispatched",
+      "reads": 5,
+      "getStateCalls": 5,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    },
+    {
+      "round": 2,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "batched",
+      "deferEdits": true,
+      "status": "dispatched",
+      "reads": 3,
+      "getStateCalls": 3,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    },
+    {
+      "round": 3,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "stepwise",
+      "deferEdits": false,
+      "status": "dispatched",
+      "reads": 5,
+      "getStateCalls": 5,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    },
+    {
+      "round": 3,
+      "input": "fill Name=Ada; fill Email=ada@example.com; check Notify; find Save",
+      "policy": "batched",
+      "deferEdits": true,
+      "status": "dispatched",
+      "reads": 3,
+      "getStateCalls": 3,
+      "dispatched": 4,
+      "setValues": [
+        "Ada",
+        "ada@example.com"
+      ],
+      "invokedIds": [
+        "3",
+        "4"
+      ],
+      "notifyChecked": true,
+      "traceOps": [
+        "set",
+        "set",
+        "invoke",
+        "find"
+      ]
+    }
+  ],
+  "summary": {
+    "stepwiseReads": [
+      5,
+      5,
+      5
+    ],
+    "batchedReads": [
+      3,
+      3,
+      3
+    ]
+  }
+}

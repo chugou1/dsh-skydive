@@ -1,0 +1,38 @@
+# 可选路径工具
+
+需要让鼠标绕开目标、穿过多个位置时，可以选用以下工具。也可以[单独绘制鼠标](usage.md#只复用鼠标外观)，自行编排位置和朝向。
+
+## 连续转向
+
+`cursorMove` 传入 `via`、`heading` 等路线参数时会选 `route`，需要 `size` 或 `viewport`。下例穿过第一个点时距起步 0.32 秒，第二个点仅控制形状。
+
+```js
+import { cursorMove, linkCursorMoves } from './cursor/index.js'
+
+const style = { motion: 'route', size: 110, curve: 'strike' }
+const pass = { x: 730, y: 490 }
+const first = cursorMove({
+  ...style, duration: 0.9, from: { x: 1230, y: 550 }, to: pass,
+  via: [{ x: 1040, y: 520, at: 0.32 }, { x: 860, y: 510 }],
+  carry: [0.25, 0.65],
+})
+const second = cursorMove({
+  ...style, start: 0.9, duration: 0.8, from: pass, to: { x: 470, y: 730 },
+  carry: [0.8, 0],
+})
+const motion = linkCursorMoves([first, second], { blendSec: 0.12 })
+```
+
+- `via[i].at` 是相对起步的秒数，在动作内逐个递增。`move.contacts` 给出对应的绝对时刻。逐点计时可用 `timing: 'keyframes'`，此时省略 `curve` 和 `carry`。
+- `carry` 调整起止速度。`linkCursorMoves` 连接至少两段时刻、热点、尺寸相接的 `route`。`blendSec` 是交接前后各自的过渡秒数，过渡区间不能重叠或覆盖定时途经点。平滑转弯可能绕过交接点，精确命中可用 `via[i].at`。
+- `heading: 'travel'` 让箭头跟随路径切线。可用 `fromTiltDeg`、`toTiltDeg` 指定两端姿态，用 `turnSec` 调整切换时长。此模式与 `maxTiltDeg` 互斥。
+
+## 其他路径
+
+| 调用 | 用途 |
+| --- | --- |
+| `cursorMove({ from, to, size, motion: 'flight' })` | 沿弧线转向和缩放，指定 `curve` 可以自行选择缓动 |
+| `cursorMove({ from, to, size, path: 's' })` | 平滑经过两道弯，`arc` 控制起伏和方向 |
+| `cursorFigureEight({ origin, span, start })` | 绕两个环回到起点，`span` 是重心横向跨度 |
+
+用 `move(tSec)` 取热点和姿态，用 `move.centerAt(tSec)` 取重心。

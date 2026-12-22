@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [Windows 实测](../BENCHMARK.md) · [测试目录](https://github.com/qq123443/dsh-skydive/tree/main/test)
 
-这里列出 0.4.0 新增快路径所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
+这里列出 0.4.0 快路径与 0.5.0 `task` 延迟验证所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
 
 ## 1. 快速路径的准入条件
 
@@ -12,7 +12,7 @@
 - `parsePlan(args.plan)` 可解析，全部步骤属于 `find / menu / fill / check / uncheck / save / wait / expect / done / refresh`，且没有逐项确认的 `receipt`；
 - 步骤的 `name`、`text`、`key` 都不命中 `src/surface.js:10` 的 `costly` 词表。
 
-`src/inline.js:35` 是唯一把 `deferEdits` 设为 `true` 的驱动器。其余入口，包括普通 `cua_flow` 调用和未通过准入的计划，走原有 `run()`，不启用下面的延迟验证。
+`src/inline.js:35` 的内联驱动器与 `src/dsh.js:115` 的普通 `cua_flow` 驱动器会把 `deferEdits` 设为 `true`。真正启用下面的延迟验证还要同时满足 `run.js` 里的 `batchEdits` 条件：没有显式 `until`，并且有静态 `steps` 或 `op === "task"`（`src/run.js:224-225`）。其他观察和交互走原有路径。
 
 **反例（规划器不能偷偷加风险）：** 把 `fill` 的字段名写成 `Delete`、内容写成 `submit now`，或试图用 `invoke`、`click`、`paste`、逐项确认的 `receipt`，都会在派发第一个输入前被拒绝进入内联路径。词表只覆盖明确的高风险词，不是无所不包的权限系统；需要确认的操作应继续走宿主的审批流程。
 
@@ -24,14 +24,14 @@
 
 ### 证明草图
 
-1. **入口。** 只有 `driver.deferEdits === true` 才会进入。`batchEdits` 还要求 `steps` 存在且 **`args.until === undefined`**（`src/run.js:222`）。因此 D 非空时不存在必须检查的显式 `until`：`confirmed` 在无 `until` 时恒为假（`src/run.js:178`），不会出现“条件已满足却继续提交”。
-2. **可延迟的步骤。** `canDefer(step, view)` 要求视图完整、没有安全焦点、步骤有 `name`、操作只可能是 `fill`/`check`/`uncheck`、没有 `receipt`/`changes`、快照年龄不超过 2500 ms、目标可定位且无审批要求、目标有可检查的 `postcondition`（`src/run.js:230-242`）。不满足时 `canDefer` 返回假。
-3. **循环顶部。** 每拿到下一步，若 D 非空，先问 `canDefer(step, surface.view)`。为假就 `await settle()`，并在它返回 `value-mismatch` 或 `matched` 时立刻返回，**不会执行该步**；为真则下一步同样是可延迟的编辑，不存在提交、菜单、粘贴或导航被跳过验证（`src/run.js:243-252`）。
-4. **派发后。** 对会被验证的步骤（`verify` 存在）只在 `batchEdits` 下把 `verify` 压进 D 并 `continue`，跳过原来每步一次 `surface.read()`（`src/run.js:386-390`）。循环回到顶部，规则 3 继续生效。普通路径仍立刻读取并验证。
-5. **结束。** 循环因 `done`/`refresh`/结束而退出时，`src/run.js:396-398` 在产生结果前再次 `settle()`；若 D 已空它不读也不耗时；若非空而尚未验证，先读、验证、必要时返回失败。`settle()` 先 `splice` 清空 D，再 `await surface.read()`，逐项验证后才可能返回 `matched`（`src/run.js:223-228`）。因此不存在“最后一次编辑静默失败但调用返回成功”的分支。
+1. **入口。** 只有 `driver.deferEdits === true` 才会进入。`batchEdits` 还要求 **`args.until === undefined`**，并且存在 `steps` 或 `op === "task"`（`src/run.js:224-225`）。因此 D 非空时不存在必须检查的显式 `until`：`confirmed` 在无 `until` 时恒为假（`src/run.js:178`），不会出现“条件已满足却继续提交”。
+2. **可延迟的步骤。** `canDefer(step, view)` 要求视图完整、没有安全焦点、步骤有 `name`、操作只可能是 `fill`/`check`/`uncheck`、没有 `receipt`/`changes`、快照年龄不超过 2500 ms、目标可定位且无审批要求、目标有可检查的 `postcondition`（`src/run.js:233-244`）。不满足时 `canDefer` 返回假。
+3. **循环顶部。** 每拿到下一步，若 D 非空，先问 `canDefer(step, surface.view)`。为假就 `await settle()`，并在它返回 `value-mismatch` 或 `matched` 时立刻返回，**不会执行该步**；为真则下一步同样是可延迟的编辑，不存在提交、菜单、粘贴或导航被跳过验证（`src/run.js:246-256`）。
+4. **派发后。** 对会被验证的步骤（`verify` 存在）只在 `batchEdits` 下把 `verify` 压进 D 并 `continue`，跳过原来每步一次 `surface.read()`（`src/run.js:392-394`）。循环回到顶部，规则 3 继续生效。普通路径仍立刻读取并验证。
+5. **结束。** 循环因 `done`/`refresh`/结束而退出时，`src/run.js:401-404` 在产生结果前再次 `settle()`；若 D 已空它不读也不耗时；若非空而尚未验证，先读、验证、必要时返回失败。`settle()` 先 `splice` 清空 D，再 `await surface.read()`，逐项验证后才可能返回 `matched`（`src/run.js:226-232`）。因此不存在“最后一次编辑静默失败但调用返回成功”的分支。
 6. **失败不重试。** `settle()` 验证失败返回 `value-mismatch`；它不回到动作步骤，也不重发输入。重复动作的唯一防护另有 guard 和既有测试；该证明不把“重试”当作安全措施。
 
-由 1–5：在一个没有 `until` 的合格 `act` 批次中，每一次结果返回前 D 必已清空；而在 D 非空的全程中，任何被执行的下一步都满足 `canDefer`，或者 D 已在派发前清空。证毕。
+由 1–5：在一个没有 `until` 的合格 `act` 或 `task` 批次中，每一次结果返回前 D 必已清空；而在 D 非空的全程中，任何被执行的下一步都满足 `canDefer`，或者 D 已在派发前清空。证毕。
 
 ### 四个反例（均已变成测试）
 
@@ -43,6 +43,8 @@
 | 用每项回执（`receipt`）的对话框计划也延迟 | 未确认上一项就进入下一菜单项，可能重复输入或提交 | `inlineEligible` 排除所有带 `receipt` 的步骤，`canDefer` 再排除一次；原有对话框测试覆盖 |
 
 `test/plugin.test.js` 的「program path batches independent named edits and verifies all before submitting」还钉住正常情形：两个字段、一个复选框、一个提交，`reads` 从多次降到 3，`dispatched` 仍是 4，保存只按一次。注意这不等于“输入更快”：benchmark 里 `inputMs` 基本不变，收益来自少了读取。
+
+0.5.0 的 `task` 用例 `streaming planner batches adjacent edits and verifies them before the next action` 钉住同样三个读取；`a failed deferred planner postcondition stops before the next planner action` 钉住失败时不会派发后续动作；`a planner task with until never defers an edit across a possible confirmation` 钉住显式 `until` 仍逐步读取。`docs/task-read-benchmark.json` 则是两条策略各三轮的确定性计数，不是实测耗时。
 
 ## 3. Windows 方言归一
 

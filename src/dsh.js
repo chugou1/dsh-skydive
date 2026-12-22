@@ -109,7 +109,10 @@ export function createDriver(ctx, exec, route, retained = new Map()) {
   }
 
   return {
-    transport, call,
+    // Host-side tasks (and review paths) can defer adjacent field edits just
+    // like the inline act path. run() still gates this on the absence of an
+    // `until` and verifies every deferred postcondition before moving on.
+    transport, call, deferEdits: true,
     async execute(args, signal, stats) {
       const start = performance.now()
       const handle = retained.get(args.app)
@@ -185,7 +188,7 @@ export function createDriver(ctx, exec, route, retained = new Map()) {
       } else {
         // Keep capability, selection and the first read in one PTC evaluation.
         if (!screenOnly && (op === 'observe' || op === 'watch' || (op === 'act' && !reuseMs))) {
-          request.read = mode === 'guide' ? { ...treeLimits, details: true } : treeLimits
+          request.read = { ...treeLimits, details: true }
         }
         const code = 'inspect(JSON.stringify(await (' + connect.toString() + ')(' + literal(request) +
           ',(method,params)=>tools.cua({method,params}))))'

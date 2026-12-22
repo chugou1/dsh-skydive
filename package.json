@@ -1,7 +1,7 @@
 {
   "name": "dsh-skydive",
-  "version": "0.4.0",
-  "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support and a batched cua_run_code fast path.",
+  "version": "0.5.0",
+  "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support, delayed task verification, precise geometric snapping, and a token-flow pointer.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -21,12 +21,14 @@
   "main": "./src/plugin.js",
   "exports": {
     ".": "./src/plugin.js",
+    "./client": "./src/client.js",
     "./ptc": "./src/ptc.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "src",
+    "skills",
     "SKILL.md",
     "cordis.patch.yml",
     "profiles",
@@ -39,6 +41,14 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session"
+      ]
     }
   },
   "icon": "./icon.svg",

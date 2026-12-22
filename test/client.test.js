@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import vm from 'node:vm'
+import { readFileSync } from 'node:fs'
+
+const source = readFileSync(new URL('../src/client.js', import.meta.url), 'utf8')
+
+function load(reducedMotion = false) {
+  let api
+  let time = 1000
+  let nextFrame = 1
+  const frames = new Map()
+  const window = {
+    innerWidth: 1280, innerHeight: 800,
+    __ModuleLoader__: {
+      load(module) {
+        assert.equal(module.id, 'dsh-skydive')
+        api = module.factory(name => {
+          assert.equal(name, 'react')
+          return { createElement: (...args) => args, useRef: value => ({ current: value }), useEffect: fn => fn() }
+        })
+      },
+    },
+    matchMedia: () => ({ matches: reducedMotion, addEventListener() {}, removeEventListener() {} }),
+  }
+  const document = { hidden: false, documentElement: { clientWidth: 1280, clientHeight: 800 },
+    addEventListener() {}, removeEventListener() {} }
+  const context = {
+    window, document, performance: { now: () => time },
+    requestAnimationFrame: fn => { const id = nextFrame++; frames.set(id, fn); return id },
+    cancelAnimationFrame: id => frames.delete(id),
+  }
+  vm.runInNewContext(source, context, { filename: 'client.js' })
+  return {
+    api, window, document,
+    step(ms = 16) {
+      time += ms
+      const pending = [...frames]
+      frames.clear()
+      for (const [, fn] of pending) fn(time)
+    },
+    pending: () => frames.size,
+  }
+}
+
+function nodes() {
+  const node = () => ({ attrs: {}, style: {}, setAttribute(name, value) { this.attrs[name] = String(value) } })
+  return { root: node(), pointer: node(), glow: node(), sparks: [node(), node(), node()] }
+}
+
+function harness({ reducedMotion = false } = {}) {
+  const world = load(reducedMotion)
+  const listListeners = new Set()
+  const sessionListeners = new Set()
+  const eventListeners = new Set()
+  let list = { byId: { one: { id: 'one', running: true, retainedBy: { mainView: 1 } } } }
+  let session = { running: true }
+  let events = { revision: 1, change: { kind: 'append', entries: [] } }
+  const bound = []
+  const binding = {
+    session: {
+      getSnapshot: () => session,
+      subscribe(fn) { sessionListeners.add(fn); return () => sessionListeners.delete(fn) },
+    },
+    eventSource: {
+      getSnapshot: () => events,
+      subscribe(fn) { eventListeners.add(fn); return () => eventListeners.delete(fn) },
+    },
+  }
+  const ctx = {
+    sessions: {
+      list: {
+        getSnapshot: () => list,
+        subscribe(fn) { listListeners.add(fn); return () => listListeners.delete(fn) },
+      },
+      binding(id) { bound.push(id); return binding },
+    },
+  }
+  const engine = world.api.__flow.createFlowEngine(ctx)
+  const view = nodes()
+  const cleanup = engine.attach(view)
+  return {
+    world, engine, view, cleanup, bound,
+    get listListeners() { return listListeners }, get sessionListeners() { return sessionListeners },
+    get eventListeners() { return eventListeners },
+    setList(next) { list = next; for (const fn of [...listListeners]) fn() },
+    setSession(next) { session = next; for (const fn of [...sessionListeners]) fn() },
+    push(entry) {
+      events = { revision: events.revision + 1, change: { kind: 'append', entries: [entry] } }
+      for (const fn of [...eventListeners]) fn()
+    },
+  }
+}
+
+const chunk = (text, type = 'text-delta') => ({
+  type: 'transient',
+  event: { type: 'assistant/live-chunk', data: { chunk: { type, text } } },
+})
+
+test('client exports a slot plugin and counts streamed text, reasoning and tool arguments', () => {
+  const world = load()
+  assert.equal(JSON.stringify(world.api.inject), JSON.stringify(['slots', 'sessions']))
+  assert.equal(typeof world.api.apply, 'function')
+  const { chunkChars } = world.api.__flow
+  assert.equal(chunkChars(chunk('hello')), 5)
+  assert.equal(chunkChars(chunk('思考', 'reasoning-delta')), 2)
+  assert.equal(chunkChars({ type: 'transient', event: { type: 'assistant/live-chunk',
+    data: { chunk: { type: 'tool-call-delta', argumentsDelta: '{"a":1}' } } } }), 7)
+  assert.equal(chunkChars({ type: 'event', event: { type: 'assistant/live-chunk' } }), 0)
+  assert.equal(chunkChars(chunk('ignored', 'usage')), 0)
+  assert.equal(chunkChars(null), 0)
+})
+
+test('client applies to the root overlay as a non-interactive, accessible decoration', () => {
+  const world = load()
+  let injected, registered
+  const ctx = {
+    slots: {
+      inject(name, fn) { injected = name; return fn() },
+      register(meta, component) { registered = { meta, component }; return () => {} },
+    },
+  }
+  world.api.apply(ctx)
+  assert.equal(injected, 'shell.overlay')
+  assert.equal(JSON.stringify(registered.meta),
+    JSON.stringify({ name: 'shell.overlay', id: 'shouzhuo-token-flow', order: 70 }))
+  assert.equal(typeof registered.component, 'function')
+})
+
+test('streamed token volume drives the flow cursor while idle waits show a calm pulse', () => {
+  const h = harness()
+  assert.deepEqual(h.bound, ['one'])
+  h.world.step()
+  assert.equal(h.view.root.attrs['data-shouzhuo-flow'], 'waiting')
+  h.push(chunk('x'.repeat(220)))
+  h.world.step()
+  const active = h.engine.getState()
+  assert.equal(active.state, 'streaming')
+  assert.ok(active.intensity > 0.1)
+  assert.ok(h.view.root.style.display === 'block')
+  assert.match(h.view.pointer.attrs.transform, /^translate\(.+\) rotate\(.+\) scale\(.+\) translate\(-122 -70\)$/)
+  assert.notEqual(h.view.glow.attrs.r, '22')
+  assert.ok(Number(h.view.sparks[0].attrs['fill-opacity']) > 0.15)
+  for (let i = 0; i < 40; i++) h.world.step(50)
+  assert.equal(h.engine.getState().state, 'waiting')
+  assert.ok(h.engine.getState().intensity < 0.05)
+})
+
+test('stopping the model fades the cursor out and a new turn restarts it', () => {
+  const h = harness()
+  h.world.step()
+  h.push(chunk('y'.repeat(600)))
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'streaming')
+  h.setSession({ running: false })
+  assert.equal(h.engine.getState().running, false)
+  for (let i = 0; i < 30; i++) h.world.step(50)
+  assert.equal(h.engine.getState().state, 'idle')
+  assert.equal(h.view.root.style.display, 'none')
+  assert.equal(h.world.pending(), 0)
+  h.setSession({ running: true })
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'waiting')
+  assert.equal(h.view.root.style.display, 'block')
+})
+
+test('reduced motion shows a still pointer and switching the main view rebinds subscriptions', () => {
+  const h = harness({ reducedMotion: true })
+  h.world.step()
+  assert.equal(h.engine.getState().state, 'still')
+  assert.match(h.view.pointer.attrs.transform, /rotate\(0\)/)
+  assert.equal(h.sessionListeners.size, 1)
+  h.setList({ byId: {
+    one: { id: 'one', running: true, retainedBy: { mainView: 0 } },
+    two: { id: 'two', running: true, retainedBy: { mainView: 2 } },
+  } })
+  assert.deepEqual(h.bound, ['one', 'two'])
+  assert.equal(h.sessionListeners.size, 1)
+  assert.equal(h.eventListeners.size, 1)
+})
+
+test('detaching is idempotent and removes every subscription', () => {
+  const h = harness()
+  h.cleanup()
+  h.cleanup()
+  assert.equal(h.listListeners.size, 0)
+  assert.equal(h.sessionListeners.size, 0)
+  assert.equal(h.eventListeners.size, 0)
+  assert.equal(h.world.pending(), 0)
+})

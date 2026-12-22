@@ -1,0 +1,4 @@
+interface:
+  display_name: "守拙鼠标动效"
+  short_description: "为新动画添加灵动的鼠标，也能优化已有动画里的移动、点击和拖拽"
+  default_prompt: "用 $shouzhuo-cursor 优化动画里的鼠标，保留原来的落点和点击时间。"
