@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [Windows 实测](../BENCHMARK.md) · [测试目录](https://github.com/qq123443/dsh-skydive/tree/main/test)
 
-这里列出 0.4.0 快路径与 0.5.0 `task` 延迟验证所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。0.5.1 的 AX 外壳提示、最小化诊断与输入回执后缀由回归测试钉住，不改变这些前置条件。PTC 在同一个 `flow` 实例内复用同一轮的 guard 与改名映射；换实例后不保留，因此不扩大该保证。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
+这里列出 0.4.0 快路径与 0.5.0 `task` 延迟验证所依赖的条件，给出可逐行核对的证明草图，并记录天真实现会踩的反例。0.5.1 的 AX 外壳提示、最小化诊断与输入回执后缀由回归测试钉住，不改变这些前置条件；0.6.0 的 PTC 终态历史、显式窗口激活、Windows 快捷键白名单与 attempted/dispatched 区分同样由新增回归测试覆盖，也不扩大上述延迟验证保证。PTC 在同一个 `flow` 实例内复用同一轮的 guard 与改名映射；换实例后不保留，因此不扩大该保证。证明针对插件代码本身；它不证明 Windows、UI Automation 或 DSH 宿主永远按契约工作。
 
 ## 1. 快速路径的准入条件
 
@@ -12,7 +12,7 @@
 - `parsePlan(args.plan)` 可解析，全部步骤属于 `find / menu / fill / check / uncheck / save / wait / expect / done / refresh`，且没有逐项确认的 `receipt`；
 - 步骤的 `name`、`text`、`key` 都不命中 `src/surface.js:10` 的 `costly` 词表。
 
-`src/inline.js:35` 的内联驱动器与 `src/dsh.js:115` 的普通 `cua_flow` 驱动器会把 `deferEdits` 设为 `true`。真正启用下面的延迟验证还要同时满足 `run.js` 里的 `batchEdits` 条件：没有显式 `until`，并且有静态 `steps` 或 `op === "task"`（`src/run.js:224-225`）。其他观察和交互走原有路径。
+`src/inline.js:35` 的内联驱动器与 `src/dsh.js:115` 的普通 `cua_flow` 驱动器会把 `deferEdits` 设为 `true`。真正启用下面的延迟验证还要同时满足 `run.js` 里的 `batchEdits` 条件：没有显式 `until`，并且有静态 `steps` 或 `op === "task"`（`src/run.js:270-271`）。其他观察和交互走原有路径。
 
 **反例（规划器不能偷偷加风险）：** 把 `fill` 的字段名写成 `Delete`、内容写成 `submit now`，或试图用 `invoke`、`click`、`paste`、逐项确认的 `receipt`，都会在派发第一个输入前被拒绝进入内联路径。词表只覆盖明确的高风险词，不是无所不包的权限系统；需要确认的操作应继续走宿主的审批流程。
 
@@ -24,11 +24,11 @@
 
 ### 证明草图
 
-1. **入口。** 只有 `driver.deferEdits === true` 才会进入。`batchEdits` 还要求 **`args.until === undefined`**，并且存在 `steps` 或 `op === "task"`（`src/run.js:224-225`）。因此 D 非空时不存在必须检查的显式 `until`：`confirmed` 在无 `until` 时恒为假（`src/run.js:178`），不会出现“条件已满足却继续提交”。
-2. **可延迟的步骤。** `canDefer(step, view)` 要求视图完整、没有安全焦点、步骤有 `name`、操作只可能是 `fill`/`check`/`uncheck`、没有 `receipt`/`changes`、快照年龄不超过 2500 ms、目标可定位且无审批要求、目标有可检查的 `postcondition`（`src/run.js:233-244`）。不满足时 `canDefer` 返回假。
-3. **循环顶部。** 每拿到下一步，若 D 非空，先问 `canDefer(step, surface.view)`。为假就 `await settle()`，并在它返回 `value-mismatch` 或 `matched` 时立刻返回，**不会执行该步**；为真则下一步同样是可延迟的编辑，不存在提交、菜单、粘贴或导航被跳过验证（`src/run.js:246-256`）。
-4. **派发后。** 对会被验证的步骤（`verify` 存在）只在 `batchEdits` 下把 `verify` 压进 D 并 `continue`，跳过原来每步一次 `surface.read()`（`src/run.js:392-394`）。循环回到顶部，规则 3 继续生效。普通路径仍立刻读取并验证。
-5. **结束。** 循环因 `done`/`refresh`/结束而退出时，`src/run.js:401-404` 在产生结果前再次 `settle()`；若 D 已空它不读也不耗时；若非空而尚未验证，先读、验证、必要时返回失败。`settle()` 先 `splice` 清空 D，再 `await surface.read()`，逐项验证后才可能返回 `matched`（`src/run.js:226-232`）。因此不存在“最后一次编辑静默失败但调用返回成功”的分支。
+1. **入口。** 只有 `driver.deferEdits === true` 才会进入。`batchEdits` 还要求 **`args.until === undefined`**，并且存在 `steps` 或 `op === "task"`（`src/run.js:270-271`）。因此 D 非空时不存在必须检查的显式 `until`：`confirmed` 在无 `until` 时恒为假（`src/run.js:224`），不会出现“条件已满足却继续提交”。
+2. **可延迟的步骤。** `canDefer(step, view)` 要求视图完整、没有安全焦点、步骤有 `name`、操作只可能是 `fill`/`check`/`uncheck`、没有 `receipt`/`changes`、快照年龄不超过 2500 ms、目标可定位且无审批要求、目标有可检查的 `postcondition`（`src/run.js:279-291`）。不满足时 `canDefer` 返回假。
+3. **循环顶部。** 每拿到下一步，若 D 非空，先问 `canDefer(step, surface.view)`。为假就 `await settle()`，并在它返回 `value-mismatch` 或 `matched` 时立刻返回，**不会执行该步**；为真则下一步同样是可延迟的编辑，不存在提交、菜单、粘贴或导航被跳过验证（`src/run.js:292-300`）。
+4. **派发后。** 对会被验证的步骤（`verify` 存在）只在 `batchEdits` 下把 `verify` 压进 D 并 `continue`，跳过原来每步一次 `surface.read()`（`src/run.js:445-448`）。循环回到顶部，规则 3 继续生效。普通路径仍立刻读取并验证。
+5. **结束。** 循环因 `done`/`refresh`/结束而退出时，`src/run.js:454-457` 在产生结果前再次 `settle()`；若 D 已空它不读也不耗时；若非空而尚未验证，先读、验证、必要时返回失败。`settle()` 先 `splice` 清空 D，再 `await surface.read()`，逐项验证后才可能返回 `matched`（`src/run.js:272-278`）。因此不存在“最后一次编辑静默失败但调用返回成功”的分支。
 6. **失败不重试。** `settle()` 验证失败返回 `value-mismatch`；它不回到动作步骤，也不重发输入。重复动作的唯一防护另有 guard 和既有测试；该证明不把“重试”当作安全措施。
 
 由 1–5：在一个没有 `until` 的合格 `act` 或 `task` 批次中，每一次结果返回前 D 必已清空；而在 D 非空的全程中，任何被执行的下一步都满足 `canDefer`，或者 D 已在派发前清空。证毕。
@@ -48,7 +48,7 @@
 
 ## 3. Windows 方言归一
 
-**声明。** 对形如 `- [ID] RawRole ...` 的行，`normalizeRow`（`src/windows.js:11-20`）只改角色前缀以及复选框值的 `true`/`false`；不插入或删掉 ID，不改引号中的值。角色已经是 `AX*` 的行原样返回，所以 `normalizeTree(normalizeTree(t)) === normalizeTree(t)`（在输入是字符串或空值时）。`summarize` 先归一再切行（`src/surface.js:38`），因此完整树、可访问文本和斜杠 ID 走同一套逻辑。
+**声明。** 对形如 `- [ID] RawRole ...` 的行，`normalizeRow`（`src/windows.js:11-20`）只改角色前缀以及复选框值的 `true`/`false`；不插入或删掉 ID，不改引号中的值。角色已经是 `AX*` 的行原样返回，所以 `normalizeTree(normalizeTree(t)) === normalizeTree(t)`（在输入是字符串或空值时）。`summarize` 先归一再切行（`src/surface.js:72`），因此完整树、可访问文本和斜杠 ID 走同一套逻辑。
 
 **检查。** `test/windows.test.js` 固定真实样例的 10 种角色映射，单独验证 `AXTextField` 值 `"true"` 不被当成复选框改写，并确认 `[42/17061640/5]`、`[42/526454]` 仍可被 `command`、`describe` 和段落读取识别。把 `/` 从 ID 正则去掉会立刻使「Windows rows retain slash IDs …」与「Windows text areas remain readable …」失败。
 

@@ -64,12 +64,28 @@ export function validate(args) {
 }
 
 export function metrics() {
-  return { calls: 0, reads: 0, reused: 0, unchanged: 0, dispatched: 0, rounds: 0,
+  return { calls: 0, reads: 0, reused: 0, unchanged: 0, attempted: 0, dispatched: 0, rounds: 0,
     firstInputMs: null, observeMs: 0, modelWaitMs: 0, approvalMs: 0, inputMs: 0, totalMs: 0 }
 }
 
 export function report(stats) {
   return Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v === null ? null : Math.round(v * 100) / 100]))
+}
+
+// A failure after an attempted input is not equivalent to a failure before it:
+// the provider may have delivered the input before the error was observed.
+export function inputGuidance(stats) {
+  const attempted = stats?.attempted ?? 0
+  const dispatched = stats?.dispatched ?? 0
+  if (!attempted) return ''
+  const parts = []
+  if (dispatched) parts.push(`${dispatched} acknowledged inputs`)
+  const unconfirmed = attempted - dispatched
+  if (unconfirmed) parts.push(`${unconfirmed} unacknowledged attempt${unconfirmed === 1 ? '' : 's'}`)
+  const next = unconfirmed
+    ? ' An unacknowledged attempt may still have been delivered. Call observe on the same target to read the current state before deciding whether to retry; never replay acknowledged inputs.'
+    : ' Call observe on the same target before retrying; never replay acknowledged inputs.'
+  return ` (${parts.join('; ')}.${next})`
 }
 
 async function* planSteps(driver, request, signal, stats) {
@@ -118,6 +134,36 @@ export async function run(args, driver, signal, stats = metrics()) {
   if (target.windows) return finish({ windows: target.windows, status: args.op === 'windows' ? 'listed' : 'select-window' })
   const { windowId } = target
   const surface = new Surface(call, target, signal, stats, args)
+  // An explicit windowId is a selection, not proof that the target is still
+  // in front. CUA's raw activate request has no windowId field: use the
+  // targeted show request for multi-window targets and verify the result.
+  const activateTarget = async () => {
+    const windows = await call('listWindows', { appHandle: target.appHandle })
+    const here = windows.find(window => window.windowId === windowId)
+    if (!here) {
+      throw new Error(`Window ${windowId} no longer belongs to the target application. Choose a current windowId from windows: ${windows.map(window => window.windowId).join(', ') || '(none)'}`)
+    }
+    const visible = windows.filter(window => window.isOnScreen)
+    if (visible.length === 1 && visible[0].windowId === windowId) {
+      stats.attempted++
+      const response = await call('activate', { appHandle: target.appHandle })
+      if (response?.dispatched === true) stats.dispatched++
+      return response
+    }
+    if (!target.caps.methods.includes('show')) throw new Error('Unavailable operation: show')
+    stats.attempted++
+    const shown = await call('show', { appHandle: target.appHandle, windowId })
+    if (shown?.dispatched !== true) return shown
+    stats.dispatched++
+    if (shown.windowId != null && shown.windowId !== windowId) {
+      throw new Error(`Targeted activation selected window ${shown.windowId} instead of ${windowId}. Inspect the current state before retrying.`)
+    }
+    const state = await call('getState', { appHandle: target.appHandle, windowId, details: true })
+    if (state.focusedWindowId && state.focusedWindowId !== windowId) {
+      throw new Error(`Activation was not confirmed: focused window is ${state.focusedWindowId}, expected ${windowId}. Inspect the current state before retrying.`)
+    }
+    return { ...shown, dispatched: true }
+  }
   let lastButton, savedText, dialog, edits
   const completed = []
   const readback = (view, prior) => {
@@ -368,14 +414,21 @@ export async function run(args, driver, signal, stats = metrics()) {
       const verify = edit?.verify ?? ((named || !steps || step.op === 'set') &&
         params.elementId && postcondition(step, surface.view, params.elementId))
       independent &&= !edit && !!verify
-      const response = await call(method, params)
+      let response
+      const targetedActivation = step.op === 'activate' && args.windowId !== undefined
+      if (targetedActivation) {
+        response = await activateTarget()
+      } else {
+        stats.attempted++
+        response = await call(method, params)
+      }
       stats.inputMs += now() - sent
       if (response?.dispatched !== true) throw new Error('Input was not dispatched')
       if (save && !args.query && !surface.view.secureFocus) {
         savedText = visibleParagraphs(surface.view)?.join('\n')
       } else savedText = undefined
       lastButton = button ? item.name : undefined
-      stats.dispatched++
+      if (!targetedActivation) stats.dispatched++
       surface.dirty = true
       acted = true
       trace.push({ op: step.op, ms: Math.round((now() - sent) * 100) / 100,

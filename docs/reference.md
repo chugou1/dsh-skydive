@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
-以下以 0.5.1 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)。
+以下以 0.6.0 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)。
 
 ## 操作列表
 
@@ -37,6 +37,13 @@
 - `task` 没有显式 `until` 时，合格的 `fill` / `check` / `uncheck` 可以先把验证放入队列，继续派发；在不可延迟的步骤、回合结束或返回成功之前，先用一次新鲜读取验完队列。任何一项不符就返回 `value-mismatch` 且不再派发后续输入。显式 `until` 的 `task` 仍逐步观察。
 - 吸附和延迟验证不改变权限、审批和 `drive` 的规则；窗口变化仍可令帧或控件编号失效。
 - 0.5.1：`observe` 遇到只有窗口外壳的 AX 树会给出 `axEmpty: true` 和截图回退提示，不再按普通控件树建议用标签定位。最小化或移出屏幕的窗口无法读取树或截图，`observe` 会提示 `Window is minimized or off screen. Restore it, then observe again.`。执行失败时只有确有已确认输入才附 `acknowledged inputs` 后缀；只读失败或尚未派发不会再说“0 acknowledged inputs”。程序预设（PTC）的同一 `flow` 实例沿用同一轮重复提交保护与批量改名错行检查。
+
+## 0.6.0：取消历史、显式窗口与输入回执
+
+- PTC 的 `flow(input, { signal })`（或直接传 `AbortSignal`）取消后会在下一个可等待点终止；同一实例的 `history` 记录 `succeeded`、`failed` 或 `cancelled`，每次操作只追加一次。失败与取消记录都带 `status` 和 `error`。同步阻塞代码不能被该信号打断。
+- `activate [WINDOW_ID]`（或给 `act` 请求设置 `windowId`）要求该窗口仍属于本次选择的应用；缺少该窗口时返回当前候选 ID。多窗口目标调用定向 `show` 并再次读取 `focusedWindowId`，只有单一可见窗口时使用应用级 `activate`。CUA 本身没有带 `windowId` 的激活原语，因此这里不宣称锁定了任意系统窗口。
+- Windows 上，只有白名单里的普通编辑、应用键允许 `cmd` 归一为 `control`（可带 `shift`）；`cmd+tab`、`cmd+space` 等系统组合直接报错。`win` 是独立修饰键，不映射；其他平台不变。
+- 输入失败时，`metrics.attempted` 记录进入发送路径的次数，`metrics.dispatched` 只记录确认 `dispatched: true` 的次数；反馈可能包含 `1 acknowledged inputs`、`1 unacknowledged attempt` 或两者。未确认尝试不等于没发送；先 `observe` 同一目标，再决定是否重试。
 
 ## 回执与恢复
 
@@ -90,6 +97,7 @@ select 5 选中内容
 key cmd+shift+t
 show
 activate
+activate 42
 wait 100
 expect 结果
 ```

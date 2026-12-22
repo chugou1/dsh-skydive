@@ -3,7 +3,7 @@ import { compile, workflowOptions } from './workflow.js'
 import { grammar } from './commands.js'
 import { Snapshot } from './snapshot.js'
 import { createDriver } from './dsh.js'
-import { metrics, report, validate } from './run.js'
+import { inputGuidance, metrics, report, validate } from './run.js'
 import { checkRename, parseTable, renameIndex, tableSchema } from './table.js'
 import { dialogHint } from './dialog.js'
 
@@ -214,8 +214,10 @@ export function apply(ctx, config = {}) {
         snapshots.get(agent)?.clear()
         if (signal.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION|SESSION_LOCKED/.test(error.message)) handles.delete(agent)
         if (signal.aborted) throw signal.reason
-        const suffix = stats.dispatched > 0 ? ` (${stats.dispatched} acknowledged inputs. Inspect before retrying.)` : ''
-        throw new Error(`${error.message}${suffix}`)
+        const errorWithInputState = new Error(`${error.message}${inputGuidance(stats)}`, { cause: error })
+        errorWithInputState.attempted = stats.attempted
+        errorWithInputState.dispatched = stats.dispatched
+        throw errorWithInputState
       } finally {
         active.delete(agent)
         stats.totalMs = performance.now() - started

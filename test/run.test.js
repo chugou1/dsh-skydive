@@ -505,3 +505,58 @@ test('a known minimized window is not screenshotted and asks the caller to resto
   assert.equal(d.calls.filter(c => c.method === 'screenshot').length, 0)
   assert.equal(inputs(d).length, 0)
 })
+
+test('Windows shortcuts map only safe command keys and never reinterpret system chords', async () => {
+  const d = fixture()
+  d.caps.platform = 'windows'
+  d.caps.keyboard = ['window', 'app']
+  await execute(d, { plan: 'key cmd+a' })
+  assert.deepEqual(inputs(d).at(-1), { method: 'pressKey', params: {
+    appHandle: 'app', windowId: 'main', key: 'a', modifiers: ['control'],
+  } })
+  await execute(d, { plan: 'key cmd+shift+z' })
+  assert.deepEqual(inputs(d).at(-1).params.modifiers, ['control', 'shift'])
+  for (const plan of ['key cmd+tab', 'key cmd+space', 'key cmd+alt+a']) {
+    const count = inputs(d).length
+    await assert.rejects(execute(d, { plan }), /not mapped to ctrl on Windows/)
+    assert.equal(inputs(d).length, count)
+  }
+  await execute(d, { plan: 'key win+r' })
+  assert.deepEqual(inputs(d).at(-1).params.modifiers, ['win'])
+  const mac = fixture()
+  await execute(mac, { plan: 'key cmd+a' })
+  assert.deepEqual(inputs(mac).at(-1).params.modifiers, ['command'])
+})
+
+test('explicit activate checks its window and targets the selected window when several are visible', async () => {
+  const d = fixture()
+  d.windows.push({ windowId: 'other', isOnScreen: true })
+  await assert.rejects(execute(d, { op: 'act', windowId: 'main', mode: 'drive', plan: 'activate other' }),
+    /can only target the selected window/)
+  assert.equal(d.calls.filter(c => c.method === 'show').length, 0)
+
+  const shown = await execute(d, { op: 'act', windowId: 'main', mode: 'drive', plan: 'activate' })
+  assert.equal(shown.status, 'dispatched')
+  assert.equal(d.calls.filter(c => c.method === 'activate').length, 0)
+  const show = d.calls.find(c => c.method === 'show')
+  assert.deepEqual(show.params, { appHandle: 'app', windowId: 'main' })
+  assert.equal(d.focused, 'main')
+  assert.equal(d.calls.some(c => c.method === 'getState' && c.params.windowId === 'main'), true)
+})
+
+test('single visible window keeps the app-only activate protocol', async () => {
+  const d = fixture()
+  await execute(d, { op: 'act', windowId: 'main', mode: 'drive', plan: 'activate' })
+  assert.deepEqual(d.calls.find(c => c.method === 'activate').params, { appHandle: 'app' })
+  assert.equal(d.calls.filter(c => c.method === 'show').length, 0)
+})
+
+test('an explicitly selected window that disappeared is refused before reading or input', async () => {
+  const d = fixture()
+  d.windows[1].windowId = 'replacement'
+  await assert.rejects(execute(d, { op: 'observe', windowId: 'main' }),
+    /Window main no longer belongs to the target application/)
+  await assert.rejects(execute(d, { op: 'act', windowId: 'main', mode: 'drive', plan: 'activate' }),
+    /Window main no longer belongs to the target application/)
+  assert.equal(inputs(d).length, 0)
+})

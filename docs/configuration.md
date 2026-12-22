@@ -44,6 +44,8 @@ macOS 的独立 headless 配置已加载电脑操作、同时缺少 `ui-cua` 和
 
 PTC 预设中，在 `run_code` 里调用 `inspect(await tools.cua_flow({op:"status"}))` 获取本机模块初始化语句。执行返回的初始化语句后，用 `inspect(await flow({op:"status"}))` 调用，再复用 `flow`。PTC 桥使用当前 `tools.cua`，支持观察、预览、固定计划和本地快捷指令。非快捷任务需要给 `connectFlow` 的第二个参数提供 DSH 格式的异步模型流函数，或切回标准预设使用内置规划器。PTC 没有询问工具时拒绝需确认的动作。
 
+0.6.0 起，`flow(input, { signal })` 或 `flow(input, signal)` 接受外部 `AbortSignal`，取消会传到当前执行与审批等待；它不是抢占式中断，无法打断同步阻塞的段。`flow` 的成功、失败和取消都会在 `history` 中留下恰好一条终态记录；失败记录含 `status: 'failed'` 与 `error`，取消为 `status: 'cancelled'`。
+
 在程序环境中，`flow.frames` 可按需读取同一窗口的变化。先给出第一帧，之后只在帧标识变化时返回。观察会等调用方消费上一帧才继续。默认最多 12 帧、5 秒，可调到 60 帧、15 秒。底层按需采样，调用或取样延迟可能超出观察期限。需要看图时再设置 `vision: true`，标识基于 DSH 的附件 ID。
 
 ```js

@@ -580,7 +580,54 @@ test('the acknowledged-inputs suffix appears only after a dispatch', async () =>
     return second(method, params, signal)
   }
   await assert.rejects(after.call({ op: 'act', app: 'Fixture', windowId: 'main',
-    mode: 'background', plan: 'invoke 1' }), /boom after input \(1 acknowledged inputs/)
+    mode: 'background', plan: 'invoke 1' }), error => {
+    assert.match(error.message, /boom after input \(1 acknowledged inputs/)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 1)
+    return true
+  })
+})
+
+test('an input error before acknowledgement says the attempt may still have landed', async () => {
+  const h = harness()
+  const base = h.d.call
+  let failed = false
+  h.d.call = async (method, params, signal) => {
+    if (method === 'invoke' && !failed) {
+      failed = true
+      throw new Error('transport died during invoke')
+    }
+    return base(method, params, signal)
+  }
+  await assert.rejects(h.call({ op: 'act', app: 'Fixture', windowId: 'main',
+    mode: 'background', plan: 'invoke 1' }), error => {
+    assert.match(error.message, /transport died during invoke \(1 unacknowledged attempt\./)
+    assert.match(error.message, /Call observe on the same target/)
+    assert.doesNotMatch(error.message, /\d+ acknowledged inputs/)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 0)
+    return true
+  })
+})
+
+test('a targeted activate stays acknowledged when its verification read fails', async () => {
+  const h = harness()
+  h.d.windows.push({ windowId: 'other', isOnScreen: true })
+  const base = h.d.call
+  let shown = false
+  h.d.call = async (method, params, signal) => {
+    if (method === 'getState' && shown) throw new Error('post-show read exploded')
+    const response = await base(method, params, signal)
+    if (method === 'show') shown = true
+    return response
+  }
+  await assert.rejects(h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'drive',
+    plan: 'activate' }), error => {
+    assert.match(error.message, /post-show read exploded \(1 acknowledged inputs\./)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 1)
+    return true
+  })
 })
 
 test('window selection feedback distinguishes several visible windows from none', async () => {

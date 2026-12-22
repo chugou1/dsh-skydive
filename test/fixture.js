@@ -1,6 +1,7 @@
 export const caps = {
   platform: 'macos', keyboard: ['app'], sessionLocked: false, systemInput: false,
-  methods: ['invoke', 'click', 'scroll', 'pressKey', 'typeText', 'paste', 'mouseMove', 'drag', 'setValue', 'selectText'],
+  methods: ['invoke', 'click', 'scroll', 'pressKey', 'typeText', 'paste', 'mouseMove', 'drag', 'setValue', 'selectText',
+    'show', 'activate'],
 }
 export const output = text => ({ type: 'text-delta', index: 0, text })
 export const finish = { type: 'finish', reason: { kind: 'stop' } }
@@ -23,6 +24,9 @@ export function fixture() {
         case 'getState':
           return { appHandle: 'app', windowId: 'main', windows, focusedWindowId: driver.focused,
             tree: driver.tree, snapshotId: String(++snapshot), truncated: false }
+        case 'show':
+          driver.focused = params.windowId
+          return { dispatched: true, windowId: params.windowId, foregroundChanged: true }
         default:
           if (method === 'invoke' && params.elementId === '1') driver.tree = driver.tree.replace(/Count (\d+)/, (_, n) => 'Count ' + (+n + 1))
           return { dispatched: true }

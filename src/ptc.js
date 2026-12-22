@@ -1,6 +1,6 @@
 // For DSH program presets. Always resolve bindings from the active run_code call.
 import { connect } from './connection.js'
-import { run, validate } from './run.js'
+import { metrics, report, run, validate } from './run.js'
 import { compile } from './workflow.js'
 import { Snapshot } from './snapshot.js'
 import { checkRename, parseTable, renameIndex } from './table.js'
@@ -40,7 +40,7 @@ export function connectFlow(getTools, plan) {
     },
     plan: plan ?? (() => { throw new Error('For model planning use the standard preset or supply a chunk source') }),
   }
-  async function flow(input) {
+  async function flow(input, options) {
     const request = input
     const args = compile(request)
     validate(args)
@@ -51,21 +51,41 @@ export function connectFlow(getTools, plan) {
       return { stopping: !!current }
     }
     if (current) throw new Error('Another operation is running')
+    const external = options instanceof AbortSignal ? options : options?.signal
+    if (external !== undefined && !(external instanceof AbortSignal)) throw new TypeError('flow signal must be an AbortSignal')
     current = new AbortController()
+    const stats = metrics()
+    const started = performance.now()
+    let terminal = 'failed'
+    let resultStatus
+    let failure
+    let runSignal
     try {
-      const signal = AbortSignal.any([current.signal, AbortSignal.timeout(120000)])
-      const result = await run(args, driver, signal)
+      runSignal = AbortSignal.any([current.signal, ...(external ? [external] : []), AbortSignal.timeout(120000)])
+      const result = await run(args, driver, runSignal, stats)
       if (args.op === 'observe' && (result.table || result.columns)) {
         renames = renameIndex(result.table ?? parseTable(result.paragraphs))
       }
-      history.push({ op: args.op, status: result.status ?? 'ok', ...result.metrics })
-      if (history.length > 20) history.shift()
+      terminal = 'succeeded'
+      resultStatus = result.status ?? 'ok'
       return result
     } catch (error) {
+      failure = error
+      terminal = runSignal?.aborted ? 'cancelled' : 'failed'
+      stats.totalMs = performance.now() - started
       snapshot.clear()
-      if (current.signal.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION/.test(error.message)) handles.clear()
+      if (runSignal?.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION/.test(error.message)) handles.clear()
       throw error
     } finally {
+      const record = { op: args.op, status: terminal, ...report(stats) }
+      if (terminal === 'succeeded') record.resultStatus = resultStatus
+      else record.error = failure?.message ?? String(failure)
+      try {
+        history.push(record)
+        if (history.length > 20) history.shift()
+      } catch (historyError) {
+        if (!failure) throw historyError
+      }
       current = undefined
     }
   }

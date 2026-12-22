@@ -103,3 +103,41 @@ test('PTC indexes an observed table and rejects a mismatched apply before dispat
     items: [{ menu: 'Gamma', fields: [['New Name', 'Beta']], until: 'Beta' }] }), /Row mismatch in item 1/)
   assert.equal(d.calls.length, before)
 })
+
+test('PTC records failed and externally cancelled operations once in terminal history', async () => {
+  const d = fixture()
+  const base = d.call
+  let failRead = true
+  const flow = connectFlow(() => ({
+    cua: ({ method, params }) => {
+      if (method === 'getState' && failRead) {
+        failRead = false
+        return Promise.reject(new Error('fixture read exploded'))
+      }
+      return base(method, params, new AbortController().signal)
+    },
+  }))
+  await assert.rejects(flow({ op: 'observe', app: 'Fixture' }), /fixture read exploded/)
+  let runs = (await flow({ op: 'history' })).runs
+  assert.equal(runs.length, 1)
+  assert.equal(runs[0].op, 'observe')
+  assert.equal(runs[0].status, 'failed')
+  assert.match(runs[0].error, /fixture read exploded/)
+  assert.equal(runs[0].dispatched, 0)
+
+  const controller = new AbortController()
+  const pending = flow({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background',
+    plan: 'wait 1000' }, controller.signal)
+  setTimeout(() => controller.abort(), 30)
+  await assert.rejects(pending, error => error?.name === 'AbortError')
+  runs = (await flow({ op: 'history' })).runs
+  assert.deepEqual(runs.map(run => run.status), ['failed', 'cancelled'])
+  assert.equal(runs[1].op, 'act')
+  assert.match(runs[1].error, /abort/i)
+
+  const observed = await flow({ op: 'observe', app: 'Fixture' })
+  assert.equal(observed.windowId, 'main')
+  runs = (await flow({ op: 'history' })).runs
+  assert.deepEqual(runs.map(run => run.status), ['failed', 'cancelled', 'succeeded'])
+  assert.equal(runs[2].resultStatus, 'observed')
+})

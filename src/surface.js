@@ -14,6 +14,21 @@ const pointerRoles = new Set(['AXButton', 'AXLink', 'AXCheckBox', 'AXRadioButton
 const interactiveRoles = new Set([...pointerRoles, 'AXTextField', 'AXTextArea', 'AXSecureTextField',
   'AXSearchField', 'AXSlider', 'AXIncrementor'])
 const titleChrome = /\bAXTitleBar\b|automationId="TitleBar"/
+const windowsCommandKeys = new Set(['a', 'c', 'v', 'x', 'z', 'y', 'f', 'h', 's', 'p', 'n', 'o', 't', 'w', 'l', 'r',
+  '=', '+', '-', '0'])
+
+// CUA accepts `command` on Windows but it is not the Windows Control key. Map
+// only ordinary editing/application shortcuts; never reinterpret system keys
+// such as cmd+tab. The plan keeps its original modifiers for approvals,
+// confirmations and the save guard.
+export function keyboardModifiers(step, caps) {
+  const mods = step.mods ?? []
+  if (!/^win/i.test(caps.platform ?? '') || !mods.includes('command')) return mods
+  if (!mods.every(m => m === 'command' || m === 'shift') || !windowsCommandKeys.has(step.key)) {
+    throw new Error(`cmd+${step.key} is not mapped to ctrl on Windows. Use only an explicit ctrl shortcut for a Windows command, or a verified Windows-supported action.`)
+  }
+  return mods.map(m => m === 'command' ? 'control' : m)
+}
 
 // Reads are idempotent, so a transient accessibility failure can be retried.
 // Never apply this to input calls: a timed-out input may already have landed.
@@ -189,6 +204,9 @@ export function resolve(step, view, target, mode) {
       break
     case 'activate':
       if (mode === 'background') throw new Error('Activation requires explicit drive mode')
+      if (step.windowId !== undefined && step.windowId !== windowId) {
+        throw new Error('activate can only target the selected window. Pass that windowId on the op and observe that window first.')
+      }
       method = 'activate'
       delete scope.windowId
       params = {}
@@ -228,7 +246,7 @@ export function resolve(step, view, target, mode) {
         delete scope.windowId
       }
       method = { type: 'typeText', key: 'pressKey', paste: 'paste' }[step.op]
-      params = step.op === 'key' ? { key: step.key, modifiers: step.mods } : { text: step.text }
+      params = step.op === 'key' ? { key: step.key, modifiers: keyboardModifiers(step, caps) } : { text: step.text }
       break
     }
     default: throw new Error('Unsupported action')
@@ -279,6 +297,9 @@ export class Surface {
       }
       if (state.appHandle !== appHandle || state.windowId !== windowId || !state.snapshotId) {
         throw new Error('Unexpected observation target')
+      }
+      if (Array.isArray(state.windows) && !state.windows.some(window => window.windowId === windowId)) {
+        throw new Error(`Window ${windowId} no longer belongs to the target application. Choose a current windowId from windows: ${state.windows.map(window => window.windowId).join(', ') || '(none)'}`)
       }
     }
     let image
