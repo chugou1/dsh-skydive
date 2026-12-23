@@ -45,10 +45,10 @@ function load(reducedMotion = false) {
 
 function nodes() {
   const node = () => ({ attrs: {}, style: {}, setAttribute(name, value) { this.attrs[name] = String(value) } })
-  return { root: node(), pointer: node(), glow: node(), sparks: [node(), node(), node()] }
+  return { root: node(), pointer: node(), skin: node(), glow: node(), sparks: [node(), node(), node()] }
 }
 
-function harness({ reducedMotion = false, entries = [] } = {}) {
+function harness({ reducedMotion = false, entries = [], random } = {}) {
   const world = load(reducedMotion)
   const listListeners = new Set()
   const sessionListeners = new Set()
@@ -76,7 +76,7 @@ function harness({ reducedMotion = false, entries = [] } = {}) {
       binding(id) { bound.push(id); return binding },
     },
   }
-  const engine = world.api.__flow.createFlowEngine(ctx)
+  const engine = world.api.__flow.createFlowEngine(ctx, random ? { random } : undefined)
   const view = nodes()
   const cleanup = engine.attach(view)
   return {
@@ -181,9 +181,38 @@ test('only screen-operation tool calls open the flow cursor; ordinary streamed t
   assert.match(h.view.pointer.attrs.transform, /^translate\(.+\) rotate\(.+\) scale\(.+\) translate\(-122 -70\)$/)
   assert.notEqual(h.view.glow.attrs.r, '22')
   assert.ok(Number(h.view.sparks[0].attrs['fill-opacity']) > 0.15)
+  assert.match(h.view.skin.attrs.href, /^data:image\/webp;base64,/)
+  assert.ok(h.world.api.__flow.skins.some(skin => skin.id === h.engine.getState().skin))
   for (let i = 0; i < 40; i++) h.world.step(50)
   assert.equal(h.engine.getState().state, 'waiting')
   assert.ok(h.engine.getState().intensity < 0.05)
+})
+
+test('six embedded skins are valid WebP files and every appearance picks a fresh random one', () => {
+  const world = load()
+  const skins = world.api.__flow.skins
+  assert.equal(skins.length, 6)
+  assert.equal(new Set(skins.map(skin => skin.id)).size, 6)
+  for (const skin of skins) {
+    assert.match(skin.src, /^data:image\/webp;base64,/)
+    const bytes = Buffer.from(skin.src.split(',')[1], 'base64')
+    assert.ok(bytes.length > 80_000)
+    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF')
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP')
+  }
+  const picks = [0, 0, 0.7, 0.7, 0.4]
+  const h = harness({ random: () => picks.shift() ?? 0 })
+  const expected = ['daqiao', 'daji-xindong', 'xiaoqiao-puppy', 'dolia', 'daji-matcha']
+  for (let i = 0; i < expected.length; i++) {
+    h.push(call('cua_flow', {}, `skin-${i}`))
+    h.world.step()
+    assert.equal(h.engine.getState().skin, expected[i])
+    assert.equal(h.view.root.attrs['data-shouzhuo-skin'], expected[i])
+    assert.equal(h.view.skin.attrs.href, skins.find(skin => skin.id === expected[i]).src)
+    h.push(result(`skin-${i}`))
+    for (let frame = 0; frame < 30; frame++) h.world.step(50)
+    assert.equal(h.engine.getState().state, 'idle')
+  }
 })
 
 test('cua_run_code is gated by its code, and tool/result matching is required to close the operation', () => {

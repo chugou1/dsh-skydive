@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
-以下以 0.6.1 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)。
+以下以 0.7.0 为准。Windows 支持、`cua_run_code` 快路径与实测数字见 [Windows 实测](../BENCHMARK.md)；流式光标、守拙技能与几何吸附的说明见[流式光标与动效](token-flow.md)，皮肤与出处见[随机光标皮肤](skins.md)。
 
 ## 操作列表
 
@@ -48,6 +48,10 @@
 ## 0.6.1：流式光标的显示条件
 
 - Web overlay 只在当前主视图有进行中的屏幕操作工具调用时显示：`cua_flow`、`cua`，或 `code` 确实调用 `cua` 的 `cua_run_code`。普通对话、新会话、纯文件或测试脚本以及已经结束的调用不显示；`tool/result` 匹配后再关闭，窗口内容整体替换时按新快照重建活动调用集合。
+
+## 0.7.0：随机光标皮肤
+
+- 流式光标的内嵌 `SKINS` 有六款 512 单位、无损 WebP 的皮肤，箭头尖端都锚定在同一 `(122, 70)` 位置。每次光标从隐藏进入新的屏幕操作调用时随机选一款；若抽中与上次相同，则落到下一款，避免连续重复。一次调用期间不换皮。`reducedMotion` 时仍选择皮肤，但只显示静态图案。详见[随机光标皮肤](skins.md)。
 
 ## 回执与恢复
 

@@ -1,8 +1,8 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path. Version 0.6.0 adds terminal PTC history for failed and cancelled runs, explicit-window activation, Windows `cmd` shortcut normalization, and separate guidance for acknowledged and unacknowledged inputs. Version 0.6.1 limits the token-flow cursor to active screen-operation tool calls.
+**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path. Version 0.6.0 adds terminal PTC history for failed and cancelled runs, explicit-window activation, Windows `cmd` shortcut normalization, and separate guidance for acknowledged and unacknowledged inputs. Version 0.6.1 limits the token-flow cursor to active screen-operation tool calls. Version 0.7.0 adds six cursor skins that rotate randomly on every appearance.
 
-[中文](../README.md) · [Install](installation.md) · [Examples](usage.md) · [Token-flow cursor and pointer](token-flow.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
+[中文](../README.md) · [Install](installation.md) · [Examples](usage.md) · [Token-flow cursor and pointer](token-flow.md) · [Cursor skins](skins.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
 
 ## 0.4.0 Windows benchmark (not re-timed since 0.5.0)
 
@@ -36,6 +36,10 @@ On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getStat
 ## 0.6.1 token-flow visibility fix
 
 - **Only during screen-tool calls:** the overlay is now driven by active `tool/call` / matching `tool/result` entries. `cua_flow`, `cua`, and a `cua_run_code` whose `code` actually invokes `cua` count as screen work; ordinary chat, a fresh session, file/test-only scripts and completed calls do not. It closes on the matching result, session stop, or whole-window replacement and stops scheduling frames after fading out.
+
+## 0.7.0 random cursor skins
+
+- **Six randomly rotating skins:** Da Qiao · 时之奇旅, Daji · 心动, Daji · 抹茶甜心, Xiao Qiao · 天鹅之梦, Xiao Qiao · 线条小狗 and Dolia · 潮汐. Every new appearance of the token-flow cursor picks one at random; a repeat of the previous pick steps to the next skin so consecutive appearances do not repeat. The skin stays fixed for the whole call; reduced motion shows the chosen skin as a still image. Skins only change the overlay and never touch the system pointer or computer-use behavior. See [cursor skins](skins.md).
 
 ## Install
 

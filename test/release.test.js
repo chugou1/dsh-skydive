@@ -14,7 +14,7 @@ const read = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, 
 test('package identity, DSH patch and install instructions agree', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.name, name)
-  assert.equal(manifest.version, '0.6.1')
+  assert.equal(manifest.version, '0.7.0')
   assert.equal(manifest.author, 'qq123443')
   assert.equal(manifest.repository.url, 'git+https://github.com/qq123443/dsh-skydive.git')
   assert.equal(manifest.homepage, 'https://github.com/qq123443/dsh-skydive#readme')
