@@ -1,83 +1,305 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Version 0.4.0 added Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans. Version 0.5.0 adds a token-flow cursor, the bundled Shouzhuo pointer-motion skill, delayed verification for `task`, and geometric point snapping. Version 0.5.1 fixes misleading guidance when the accessibility tree exposes only window chrome and the input-receipt suffix before any dispatch, and extends duplicate-submit protection, rename-row checks, minimized-window diagnostics, and `table` regression coverage to the PTC path. Version 0.6.0 adds terminal PTC history for failed and cancelled runs, explicit-window activation, Windows `cmd` shortcut normalization, and separate guidance for acknowledged and unacknowledged inputs. Version 0.6.1 limits the token-flow cursor to active screen-operation tool calls. Version 0.7.0 adds six cursor skins that rotate randomly on every appearance.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **153 / 153 automated tests passing**.
 
-[中文](../README.md) · [Install](installation.md) · [Examples](usage.md) · [Token-flow cursor and pointer](token-flow.md) · [Cursor skins](skins.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
+> This README is written for someone who has never installed a DSH plugin before.
+> You only need to copy, paste and press Enter. Every step tells you what success looks like.
 
-## 0.4.0 Windows benchmark (not re-timed since 0.5.0)
+[中文](../README.md) · [Install details](installation.md) · [Examples](usage.md) · [Token-flow cursor](token-flow.md) · [Cursor skins](skins.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
 
-On Windows 11, against one real WinForms form, the same input values and the same observed snapshot, three alternating A/B rounds gave:
+---
+
+## 1. What does this plugin do? (30-second version)
+
+DSH Skydive is a plugin you install into **DeepSeek Harness (DSH)**. When DSH operates desktop windows, the plugin:
+
+- **Cuts unnecessary round trips.** `act` and `apply` can keep clearly bounded batches inside one tool call, and Windows UI Automation controls can be read and invoked.
+- **Clicks more precisely when the information allows it.** A relative `click` / `hold` without an element ID snaps to the smallest enabled interactive AX control containing the point, provided the view is complete and has real geometry. The `trace` then says `snapped: true`.
+- **Shows that a screen operation is running.** While DSH is executing a screen-operation tool call, a blue-and-white **Shouzhuo pointer** appears with a trail. It follows the visible output rate and has waiting, subtle arc, click-recoil and fade-out motion.
+- **Picks a new cursor skin each time.** Version 0.7.0 embeds six skins and randomly chooses one whenever the pointer appears for a new screen-operation call. It avoids repeating the immediately previous choice.
+- **Bundles the `shouzhuo-cursor` skill.** The skill is for **simulated pointers inside animations**, not for controlling the operating-system pointer.
+
+### Remember these three things
+
+1. **It is a DSH plugin, not a separate app.** Install DSH first, then this plugin.
+2. **The Shouzhuo pointer on screen is an overlay, not your system mouse.** It never moves or replaces the system cursor. DSH's computer-use service performs the real clicks. Ordinary chat, a brand-new conversation, file-only scripts and completed calls show nothing.
+3. **The default mode is preview.** To make it actually click or type, confirm and ask for `background`. The system-level `drive` mode requires authorization.
+
+**If you only chat with DSH, you do not need this plugin.** If you ask DSH to work with Windows or macOS windows, it is worth installing.
+
+---
+
+## 2. Before you start: only four things
+
+| You need | Why |
+| --- | --- |
+| **DeepSeek Harness (DSH)** | Installed and able to open a new conversation. Update to the latest version. |
+| **Node.js 22 or newer** | Required runtime. In a terminal, run `node -v`; `v22.x.x` or newer is good. |
+| **An internet connection** | Installation fetches the plugin from GitHub. |
+| **Windows 10/11 or macOS** | Windows uses UI Automation; macOS uses Accessibility permissions. The voice panel is macOS-only; other features are unaffected. |
+
+You do **not** need to install Python, Git or any npm dependency separately. For your first test, keep just one target window open.
+
+---
+
+## 3. Install in three minutes (choose one method)
+
+### Method A: click-install in DSH Desktop (easiest)
+
+1. Open **DSH Desktop**.
+2. Go to the **Plugins** page. Next to **Add plugin**, choose **Install third-party plugin**.
+3. In **Package name or address**, paste this line exactly:
+
+   ```text
+   github:qq123443/dsh-skydive
+   ```
+
+4. Confirm the source says `dsh-skydive`, click install and wait.
+   GitHub can be slow: **do not click repeatedly**. Let it finish, or retry once.
+5. After installation, click **Enable now** and make sure **Automatic computer use** is also enabled.
+6. **Fully quit DSH** (not just the window close button), then reopen it.
+7. Open a new conversation. That's it.
+
+> **Seeing `qq123443` is expected.** The GitHub account was later renamed to **`chugou1`**, and GitHub redirects the old URL to the new one. The install identifier stays `github:qq123443/dsh-skydive` so existing instructions keep working. The canonical repository URL for your browser is <https://github.com/chugou1/dsh-skydive>.
+
+### Method B: install from a terminal
+
+**Fully quit DSH Desktop first.** Then run the command that matches the client you actually use:
+
+```sh
+dsh plugin --profile desktop add github:qq123443/dsh-skydive
+```
+
+```sh
+dsh plugin --profile web add github:qq123443/dsh-skydive
+```
+
+- **Desktop app user** → `--profile desktop`.
+- **Browser DSH Web user** → `--profile web`.
+- The two profiles are separate. Install only into the one you use; do not mix them.
+- If the terminal says `dsh` is not found, use Method A instead, or set up the CLI entry that ships with your DSH installation and is described in your local DSH docs.
+
+Reopen DSH and run the four checks below.
+
+---
+
+## 4. Did it work? Send these four messages in order
+
+Open a **new conversation** and send them one at a time.
+
+### Message 1 — is the computer-use service actually alive?
+
+> Use cua_flow with `status`. Tell me only `caps.sessionLocked`, the methods available in `caps`, and `transport`. Do not open or operate any window.
+
+**Success:** the reply contains `caps` and `transport`, and `caps.sessionLocked` is `false`.
+
+- If `sessionLocked` is `true`, unlock your screen and send it again.
+- If DSH says `cua_flow` does not exist, go to section 10.
+
+### Message 2 — can it see windows?
+
+> Use cua_flow's `windows` operation to list the currently visible windows. Give me only the list; do not click or type.
+
+**Success:** you get a list of visible windows (possibly with `appHandle`, `windowId`, etc.) containing names you recognise.
+
+### Message 3 — read-only observation, no clicks
+
+Manually open **Notepad** on Windows (or **TextEdit** on macOS), then send:
+
+> Use cua_flow to observe the Notepad window. Read only the title and menu bar; do not type or click anything.
+
+**Success:** it returns window controls/text (or explains that screenshots would be needed) and touches neither your mouse nor your keyboard.
+
+### Message 4 — see the Shouzhuo pointer
+
+In the same conversation, send:
+
+> Use cua_flow to observe the Notepad window once more without changing anything. Tell me the title you see.
+
+While this `cua_flow` call is waiting or its arguments are streaming, a blue-and-white Shouzhuo pointer with a trail should appear on screen. It animates on its own; **your operating-system pointer does not move**.
+
+- A very fast call may flash so briefly that you miss it. The pointer exists only while a screen-operation call is active. Ordinary chat, a new empty conversation, file-only scripts and completed calls never show it.
+- Each new screen-operation call randomly picks one of six skins. The skin does not change during that call.
+- Not seeing it? First make sure the call is `cua_flow`, `cua`, or a `cua_run_code` whose code really calls `cua`; then check section 10.
+
+If all four checks pass, you are ready to use it.
+
+---
+
+## 5. Ask it to do work: copy this recipe
+
+The plugin handles window operations; DSH itself understands what you want. Just talk naturally.
+
+A safe request names five things: **the window, the goal, what is allowed, what is forbidden, and what done looks like.**
+
+```text
+Use cua_flow on the window named "WINDOW NAME".
+Goal: ...
+Observe first; do not touch any other window.
+Allowed: ...
+Never: delete, send messages, pay, or guess-click an uncertain control.
+Afterwards, read the current state back to me. If a label does not match or several controls share a name, stop and ask me.
+```
+
+### Three copy-paste examples
+
+**1 — Read only**
+
+> Use cua_flow to open the Notepad window, observe its menu bar and list the items in the “File” menu. Read only — do not open any menu.
+
+**2 — Preview a form filling first**
+
+> Use cua_flow on the “Example Form” window. Preview only: set `Name` to `Test User`, check `Agree`, then click `Save`. Do not execute yet. Once I have reviewed the preview, run it again in `background` mode.
+
+**3 — Multi-step, check as you go**
+
+> Use cua_flow to move the “Example Settings” window to the Advanced tab. Read the current page after each switch; stop if anything is unclear. Do not change any settings.
+
+### Confirmation and safety — short, important
+
+- The default is a **preview plan**, not real clicks. To execute: **“Confirmed. Run that plan in `background` mode.”**
+- `background` dispatches to the authorized window. `drive` sends system-level keyboard/mouse input and needs approval. Read the request before approving it.
+- Inputs accepted by an application **cannot be automatically rolled back**. If the result is uncertain, make DSH stop and `observe` the window again. Never replay an already acknowledged input.
+- Work on one window per call. With several windows, use `windows` and pick a `windowId`; do not guess.
+- **Never let it guess passwords, pay, delete, send messages or perform any other irreversible action without your explicit approval.**
+
+---
+
+## 6. The six random skins
+
+Version 0.7.0 embeds six token-flow skins:
+
+| Skin ID | Display name | Source pack |
+| --- | --- | --- |
+| `daqiao` | Da Qiao · 时之奇旅 | 大乔-时之奇旅-v1.0.1 |
+| `daji-xindong` | Daji · 心动 | 妲己-心动光标-v1.0.2 |
+| `daji-matcha` | Daji · 抹茶甜心 | 妲己·抹茶甜心-全局增强版-v1.1 |
+| `xiaoqiao-swan` | Xiao Qiao · 天鹅之梦 | 小乔·天鹅之梦-全局增强版-v1.3-含网页试用 |
+| `xiaoqiao-puppy` | Xiao Qiao · 线条小狗 | 小乔·线条小狗-全局增强版-v1.1净边 |
+| `dolia` | Dolia · 潮汐 | 朵莉亚-完整包 |
+
+**The rules:**
+
+- Whenever the pointer goes from hidden to visible for a **new screen-operation call**, one skin is picked at random.
+- The skin stays the same for the whole call.
+- If the random pick equals the previous one, the next skin is used, so consecutive appearances never repeat.
+- With operating-system “reduce motion” enabled, the selected skin is shown as a still image with no animation.
+
+**Skins change only the overlay.** They do not affect the system pointer, clicks, snapping or computer-use behaviour.
+
+> The artwork came from locally supplied fan-made cursor packs. Their notices say personal, non-commercial use only; keep attribution, and confirm permission before public redistribution. See [Cursor skins](skins.md) for sources and restrictions.
+
+---
+
+## 7. What it does behind the scenes (cheat sheet)
+
+Skip this section if you only want to use it.
+
+| Situation | Operation | What it does |
+| --- | --- | --- |
+| A window is open; you need to see its controls | `windows` → `observe` | Lists windows and reads the accessibility tree; falls back to screenshot coordinates when only window chrome is exposed |
+| Every exact label and value is known | `apply` | Fills fields, toggles checkboxes, clicks Save — reading the values back before submitting |
+| The steps are certain: clicks, typing, keys | `act` | Validates a whole action plan; a relative point can snap to the interactive control it hits |
+| You must read the next screen before deciding | `task` | The planner streams instruction lines; without an explicit `until`, safe field edits can be batched into the last read |
+| You need to wait for a change | `watch` | Waits for a state or `until`; once matched, it stops further dispatches |
+| You want to know what happened | `history` | Shows the call history and receipts |
+
+**Safety rules that are enforced, not just advice:**
+
+- Omitting `mode` means **preview**. `background` performs dispatch; `drive` uses system input and requires approval.
+- Screenshots are off by default. `vision: true` attaches a screenshot to an observation; `screenOnly: true` uses screenshot-derived coordinates.
+- A relative `click` / `hold` becomes an element ID **only when** the AX view is complete, the control is enabled, has an interactive role and finite geometry, and contains the point. A title-bar-only tree, text fields, missing geometry and `screenOnly` are left as raw coordinates. Do not call “screenshot + AX” a universal double guarantee.
+- Previews can still expose window text to the model. Accepted inputs are not undone by cancellation. Inspect receipts before continuing.
+
+Full parameter and syntax reference: [Examples](usage.md) and [Reference](reference.md).
+
+---
+
+## 8. What changed from 0.4.0 to 0.7.0
+
+- **0.4.0** — Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans.
+- **0.5.0** — token-flow Shouzhuo pointer, bundled `shouzhuo-cursor` skill, delayed `task` verification and conditional geometric snapping.
+- **0.5.1** — clearer guidance when AX exposes only window chrome, receipt-suffix fixes, and extra regression coverage for minimized windows and PTC duplicate protection.
+- **0.6.0** — PTC cancellation and terminal history; explicit-window activation with `windowId`; whitelisted Windows `cmd` shortcut normalization; separate `acknowledged` inputs and `unacknowledged attempts`.
+- **0.6.1** — the cursor appears only while a screen-operation tool call is active — not during chat, a new session or file-only scripts.
+- **0.7.0** — six random cursor skins on each appearance, no immediate repeat, one skin per call.
+
+More detail: [Installation](installation.md), [Token-flow cursor](token-flow.md), [Cursor skins](skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
+
+---
+
+## 9. Measured numbers (honestly: not 100×)
+
+On a real WinForms form on Windows 11, three alternating A/B rounds with the same inputs and the same observed snapshot gave:
 
 | Call | Tool-internal median | Observation | Host programs | CUA calls |
 | --- | ---: | ---: | ---: | ---: |
 | `act`, baseline | 4200.68 ms | 2036.79 ms | 11 | 13 |
-| `act`, 0.4.0 version | **3249.16 ms** | **1100.13 ms** | **1** | 10 |
+| `act`, 0.4.0 | **3249.16 ms** | **1100.13 ms** | **1** | 10 |
 | `act` + explicit `until`, baseline | 4169.60 ms | 2038.85 ms | 11 | 13 |
-| `act` + explicit `until`, 0.4.0 version | 4176.35 ms | 2040.86 ms | **1** | 13 |
+| `act` + explicit `until`, 0.4.0 | 4176.35 ms | 2040.86 ms | **1** | 13 |
 
-The 0.4.0 ordinary `act` path reduced median tool-internal time by **22.65%** (951.52 ms), read the window three times instead of six, and still dispatched the same five inputs. This is **not a 100× speed-up**, and it excludes model generation time. With an explicit `until`, the plugin must keep checking for an early match; no wall-time saving was measured. These numbers belong to 0.4.0; there has been no new real-timing evidence since 0.5.0. [Full breakdown, raw data and limits](../BENCHMARK.md)
+The ordinary 0.4.0 `act` path reduced the **tool-internal** median by **22.65%** (951.52 ms), cut window reads from six to three and still dispatched the same five inputs. It is **not a 100× speed-up**, and does not include model generation time. An explicit `until` needs stepwise checking and showed no saving. These numbers belong to 0.4.0; there has been no new real-timing evidence since 0.5.0.
 
-On a deterministic mock fixture, the 0.5.0 `task` batching path reduced `getState` reads from five to three for the same four dispatches. That is a read-count check, not a real-world timing result. [Task benchmark and reproduction](../BENCHMARK.md#task-延迟验证)
+The 0.5.0 `task` batching check reduced reads from five to three for the same four dispatches on a deterministic mock fixture. That is a read count, not wall time. Full raw data, limits and reproduction: [BENCHMARK.md](../BENCHMARK.md).
 
-## 0.5.0 additions
+---
 
-- **Token-flow cursor:** visible only while the main-view session is executing a screen-operation tool call (`cua_flow`, `cua`, or a `cua_run_code` whose code calls `cua`). A Shouzhuo overlay follows the recent visible delta rate during that call; ordinary conversation, new sessions, file-only scripts and finished calls stay hidden. It sends no input, does not move the system pointer, and calls no model. See [the cursor and pointer guide](token-flow.md).
-- **Bundled `shouzhuo-cursor` skill:** instructions and assets for simulated mouse motion inside existing animations, not operating-system pointer control.
-- **Precise clicking (conditional snapping):** a relative `click` or `hold` without an element ID is snapped to the smallest enabled interactive AX control containing the point only when the view is complete, usable AX rows exist, and the point lies inside their finite rectangles; the trace records `snapped: true`. A title-bar-only tree, missing geometry, text fields or a `screenOnly` canvas keep raw coordinates. `vision: true` adds a screenshot but does not supply missing snapping inputs. Screenshots plus AX are not a universal dual guarantee.
-- **Delayed `task` verification:** a `task` without an explicit `until` can batch verifiable field edits until the next required read or the end. Explicit `until` conditions and incomplete views keep the stepwise policy.
+## 10. Troubleshooting: find your exact symptom
 
-## 0.6.0 audit fixes
+| What you see | Most likely cause | What to do now |
+| --- | --- | --- |
+| No “Install third-party plugin” entry | DSH is too old | Update DSH, or use the CLI in section 3 |
+| Installation hangs or fails | GitHub is slow | Wait, retry once, or use the CLI; do not click repeatedly |
+| Installed, but there is no `cua_flow` | Not enabled, not restarted, wrong profile or no new conversation | Enable SkyDive, fully quit/reopen, start a new conversation; keep `--profile desktop` and `--profile web` separate |
+| It only shows a plan, no clicks | Default preview mode | Reply: “Confirmed. Run that plan in `background` mode.” |
+| `sessionLocked: true` | The desktop is locked | Unlock it, then send the request again |
+| It returns `ptc` | The current preset is not the standard one | See [program preset](configuration.md#程序预设), or start a new conversation with the standard preset |
+| Windows controls cannot be read, or `axEmpty: true` | The app paints its own UI and exposes only window chrome | Ask for `vision: true` / `screenOnly: true` and use screenshot-relative coordinates; automatic snapping is not available there |
+| No pointer in a fresh conversation | By design: it only shows during screen-operation calls | Send a request that actually invokes `cua_flow`; a fast `status` call can finish before you notice |
+| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.7.0 |
+| The skin never changes | It is fixed for one call; asking in chat does not change it | Finish the call and start a new screen-operation call; each new appearance is random |
+| My system mouse did not change | By design | The Shouzhuo pointer is an overlay that follows the call's output rhythm; it is not the system pointer |
+| Clicks miss in a Windows app | The view has only a title bar, or the point is over a text field | `observe` first and look for `AX*` controls; otherwise use screenshot coordinates; text fields do not snap — check `trace` for `snapped: true` |
+| It clicked twice / not sure whether a click landed | An accepted input cannot be rolled back | `observe` the current state; inspect `acknowledged inputs` vs `unacknowledged attempts`. An unacknowledged attempt may still have been delivered — do not blindly retry |
+| Locked desktop, permission denied or refused | The system or DSH has not granted access | Stop input, unlock/authorize, then observe again; do not bypass a refusal |
+| `npm test` fails | Wrong Node version or wrong folder | Run `node -v` (must be ≥22), then `npm test` inside the repository |
 
-- **PTC terminal history:** `flow(input, { signal })` (or a directly supplied `AbortSignal`) can cancel an in-flight operation. Success, failure and cancellation each write one terminal `history` entry. Failed entries carry `status: failed` and `error`; cancelled entries use `status: cancelled`.
-- **Explicit window activation:** `activate [WINDOW_ID]`, or activation with `windowId`, first verifies that the window still belongs to the target app. Multi-window targets use a targeted `show` followed by a focus read; only a sole visible window uses app-level `activate`. Invalid window IDs return the current candidate IDs.
-- **Windows key normalization:** only whitelisted ordinary editing/application shortcuts map `cmd` to Windows `control`; system combinations such as `cmd+tab` are rejected, `win` keeps its meaning, and macOS stays unchanged.
-- **Attempted versus dispatched:** failure messages report acknowledged inputs and unacknowledged attempts separately. An unacknowledged attempt may still have been delivered: `observe` the same target's current state before deciding whether to retry, and never replay acknowledged inputs.
+More installation checks: [docs/installation.md](installation.md).
 
-## 0.6.1 token-flow visibility fix
+---
 
-- **Only during screen-tool calls:** the overlay is now driven by active `tool/call` / matching `tool/result` entries. `cua_flow`, `cua`, and a `cua_run_code` whose `code` actually invokes `cua` count as screen work; ordinary chat, a fresh session, file/test-only scripts and completed calls do not. It closes on the matching result, session stop, or whole-window replacement and stops scheduling frames after fading out.
+## 11. Update, uninstall and run from source
 
-## 0.7.0 random cursor skins
+### Update
 
-- **Six randomly rotating skins:** Da Qiao · 时之奇旅, Daji · 心动, Daji · 抹茶甜心, Xiao Qiao · 天鹅之梦, Xiao Qiao · 线条小狗 and Dolia · 潮汐. Every new appearance of the token-flow cursor picks one at random; a repeat of the previous pick steps to the next skin so consecutive appearances do not repeat. The skin stays fixed for the whole call; reduced motion shows the chosen skin as a still image. Skins only change the overlay and never touch the system pointer or computer-use behavior. See [cursor skins](skins.md).
+Remove the old version from the plugin manager (or the matching CLI profile), **fully quit**, then install the new version as in section 3 and reopen. **Never let two versions share one profile.**
 
-## Install
+### Uninstall
 
-In the Desktop plugin page, choose “install third-party plugin” and enter `github:qq123443/dsh-skydive`. Or fully quit the target client and use its CLI:
+In Desktop, remove it in the plugin manager and **fully quit and reopen**. For Web:
 
 ```sh
-dsh plugin --profile desktop add github:qq123443/dsh-skydive
-dsh plugin --profile web add github:qq123443/dsh-skydive
+dsh plugin --profile web remove dsh-skydive
 ```
 
-Reopen DSH, enable SkyDive and automatic computer use, and call `cua_flow` with `{"op":"status"}`. Start with the guide and see [installation](installation.md) for details.
-
-From source:
+### Run from source (for developers)
 
 ```sh
-git clone https://github.com/qq123443/dsh-skydive.git
+git clone https://github.com/chugou1/dsh-skydive.git
 cd dsh-skydive
 npm test
 npm pack
 ```
 
-## Usage
+Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. At 0.7.0 all **153 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection and minimized-window regressions). Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-- **`apply`** edits labelled fields, toggles and menu items within one call, including up to six similar menu items. It stops before submitting if a confirmation value is absent.
-- **`act`** validates a whole action plan. The fast path merges independent field validation into the next required read. Relative `click`/`hold` points can snap to the containing interactive control. Windows is supported through UI Automation role and checkbox-state normalisation.
-- **`task` / `watch`** continue after window changes and stop before actions following an already satisfied `until` condition. A `task` without `until` can batch safe field edits like `act`.
+---
 
-The default is preview. `background` dispatches to the authorisation window; system input needs `drive` and approval. Preview can still expose window text to the model; screenshots are opt-in. Inputs already accepted by an application are not rolled back, so [inspect the receipt](reference.md#回执与恢复) before retrying. The voice panel is macOS-only.
+## 12. Limits, origin and notices
 
-## Development
-
-```sh
-npm test
-npm pack --dry-run
-```
-
-Tests use a simulated driver and do not request desktop permission, call an online model or rely on the removed macOS benchmark scripts. See [CONTRIBUTING.md](../CONTRIBUTING.md).
-
-## Origin and notice
-
-This fork started from [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0 and is maintained by qq123443 with Windows support and the batched fast path. The original project credits ChatGPT’s SkyDive and [Freefall](https://github.com/walidboulanouar/freefall). The original notice remains applicable: **for research and educational use only; commercial use is prohibited**. Third-party components keep their own terms.
+- The measured scope is one local WinForms form, three rounds, no model requests — not every app.
+- The token-flow pointer reflects the recent visible-delta rate, not billed tokens, and cannot prove the server is still generating.
+- Screenshot targeting and AX snapping need a complete view and accurate provider geometry. Title-bar-only apps, text fields and canvases without AX are not snapped. **Do not present “screenshot + AX” as a universal dual guarantee.** Millimetre physical accuracy is not a promise of this plugin.
+- The voice panel is macOS-only.
+- This fork started from [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0 and is maintained as [chugou1/dsh-skydive](https://github.com/chugou1/dsh-skydive) (formerly `qq123443`). The original project credits ChatGPT's SkyDive and [Freefall](https://github.com/walidboulanouar/freefall). Its notice still applies: **for research and educational use only; commercial use is prohibited.** Third-party components and the six supplied skins keep their own terms.
