@@ -1,16 +1,24 @@
-# Windows 实测
+# Windows 实测：数字怎么读，别被“快 100 倍”忽悠
 
 [返回首页](README.md) · [原始 JSON](docs/windows-benchmark.json)
 
-2026-12-22，Windows 11 Pro（10.0.26300，x64），Node.js 24.22.3，本机 DSH Desktop 的电脑操作提供方。单位均为毫秒；取 3 轮交替 A/B 的中位数。**这不是端到端模型对话计时**：没有模型生成、网络请求、应用启动或人工审批，测的是 `cua_flow` 自身及其调用的真实 Windows UI Automation provider。
+> **先看结论：** 本页只测 **Windows 上 `cua_flow` 自己加上 Windows UI Automation 的时间**，不是你和模型对话从头到尾的时间。省下来的主要是**读取窗口的次数**，不是输入变快了，更不是“100 倍”。下面每个数字都能按[最后一节](#6-复现范围与失败样本)重新跑。
 
-## 同一个任务
+**测试时间与环境：** 2026-12-22，Windows 11 Pro（10.0.26300，x64），Node.js 24.22.3，本机 DSH Desktop 的电脑操作提供方。单位都是毫秒；每组取 **3 轮交替 A/B 的中位数**。
 
-所有轮次操作同一个真实 WinForms 测试窗口：4 个文本框、2 个复选框、`Save`、`Clear` 和一个回执标签。每次调用填入 `Name=Alice`、`Email=alice@example.com`、`Owner=Lee`，勾选 `Urgent`，保持 `Notify` 为假，然后按 `Save`。回执均为 `Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off`，标题变为 `Skydive Form Lab [saved]`。共 5 次已派发输入、0 次重复派发。
+**不包含：** 模型生成、网络请求、应用启动、人工审批。只测 `cua_flow` 自己和它调用的真实 Windows UI Automation provider。
 
-两侧使用同一份脚本、同一窗口与控件、同一组输入，也使用相同的 Windows UI Automation 角色归一化。**基线**把新增的 `cua_run_code` 快路径（`src/inline.js` 与 `src/dsh.js` 的接入）关闭，并恢复旧版 `src/run.js` 的执行策略；**0.4.0 本版**打开这些改动。两边共用旧版没有的 Windows 兼容层，因为原版在本机无法正确识别控件。这个对照回答“新增快路径省多少”，不是“上游 0.3.0 在本机有多快”。以下表格的“本版”均指 0.4.0 优化侧；0.5.x 没有重测这套真实耗时。
+## 1. 先用一张表看懂“我们到底在比什么”
 
-## `act`：没有显式结束条件
+| 问题 | 答案 |
+| --- | --- |
+| 同一个任务是什么？ | 一个真实 WinForms 测试窗口：4 个文本框、2 个复选框、`Save`、`Clear` 和一个回执标签。每次填 `Name=Alice`、`Email=alice@example.com`、`Owner=Lee`，勾 `Urgent`，保持 `Notify` 为假，然后按 `Save`。 |
+| 怎么判断成功？ | 回执都是 `Saved: Name=Alice | Email=alice@example.com | Owner=Lee | Urgent=on | Notify=off`，窗口标题变成 `Skydive Form Lab [saved]`。共 5 次已派发输入、0 次重复派发。 |
+| 两边公平吗？ | 同一份脚本、同一个窗口和控件、同一组输入、同一套 Windows UI Automation 角色归一。**基线**关闭了新增的 `cua_run_code` 快路径（`src/inline.js` 与 `src/dsh.js` 的接入）并恢复旧的 `src/run.js` 策略；**本版**打开这些改动。两边都用旧版没有的 Windows 兼容层，因为原版在本机无法正确识别控件。 |
+| “本版”是哪一版？ | 下表里的“本版”均指 **0.4.0 优化侧**。**0.5.x 没有重测这一套真实耗时**。这个对照回答“新增快路径省多少”，不是“上游 0.3.0 在本机有多快”。 |
+| 怎样才不算吹牛？ | 只报观察到的中位数和样本；不把夹具计数叫端到端加速，不把旧版 macOS 的数据搬过来。 |
+
+## 2. `act`：没有显式结束条件
 
 | 环节 | 基线 | 本版 | 变化 |
 | --- | ---: | ---: | ---: |
@@ -24,15 +32,21 @@
 | 已派发输入 `dispatched` | 5 | 5 | 不变 |
 | 宿主机程序执行段 | 11 | **1** | −10 |
 
-`observeMs + inputMs` 之外是校验与调度开销。省时主要来自把三次独立字段编辑的验证合并到最后一次读取：两个输入值仍需要三字段的赋值、一次复选框切换和一次保存；输入本身的约 2 秒没有减少。首输入反而晚了约 22 ms，因此不能称为“更早开始动”。
+**怎么读：**
 
-三轮原始壁钟中位数对应的样本：
+- `observeMs + inputMs` 之外是校验与调度的开销。省时主要来自把三次独立字段编辑的验证合并到最后一次读取。
+- 两个输入值仍然要：三字段各自赋值 → 一次复选框切换 → 一次保存。**输入本身的约 2 秒没有减少**。
+- 首输入反而晚了约 22 ms，所以不能说“更早开始动”。
+
+**三轮原始壁钟中位数对应的样本（毫秒）：**
 
 | 形态 | 基线三轮 wall | 本版三轮 wall |
 | --- | --- | --- |
 | `act` | 4201.03 · 4185.52 · 4255.65 | 3257.46 · 3201.17 · 3249.44 |
 
-## `act` + `until`：调用者指定结束条件
+## 3. `act` + `until`：调用者指定结束条件
+
+`until` 是“只有成功后才出现的文字”。它带来的安全限制见下面“为什么没更快”。
 
 | 环节 | 基线 | 本版 | 变化 |
 | --- | ---: | ---: | ---: |
@@ -47,32 +61,45 @@
 
 三轮壁钟：基线 4171.50 · 4169.93 · 4136.24；本版 4280.19 · 4173.32 · 4176.60。
 
-有 `until` 时不能只看最终回执：条件可能在第一个字段后已经成立，若合并动作就会继续提交超过用户要求的操作。本版仍然每步读取以保证“不越过早出现的满足条件”，所以这里只有 `cua_run_code` 宿主机段数变少，没有墙钟收益。这个结果和普通 `act` 的收益必须分开看。
+**为什么有 `until` 时不能只看最后回执？** 因为条件可能在填完第一个字段后就成立了。如果把动作合并，程序可能继续填、继续提交，越过用户要求的“看到这条就停”。所以本版在有 `until` 时仍然**每一步都读**。结果只有宿主机程序段变少，墙钟收益没有。这个结果要和普通 `act` 的收益分开看，不能拿普通 `act` 的 22.65% 来冒充 `until` 的。
 
-## task 延迟验证
+## 4. `task` 延迟验证：只比读取次数
 
-0.5.0 把同一套有边界的延迟验证扩展到没有显式 `until` 的 `task`。这里只对照**读取次数**，不把模拟调用的毫秒数当作真实速度：`task` 在同一个确定性的内存夹具里依次填 `Name=Ada`、填 `Email=ada@example.com`、勾 `Notify`、触发 `Save`；`fixture` 会在 `setValue`/`invoke` 后立即更新临时树，模拟一次`getState` 约等于把值同步回读。两条路径都使用同一版 `src/run.js`，只切换 `driver.deferEdits`。
+0.5.0 把同一套有边界的延迟验证扩展到没有显式 `until` 的 `task`。这里只对照**读取次数**，**不**把模拟调用的毫秒数当真实速度。
+
+夹具是确定性的内存夹具：依次填 `Name=Ada`、填 `Email=ada@example.com`、勾 `Notify`、触发 `Save`；每次 `setValue`/`invoke` 后它立即更新临时树，让一次 `getState` 相当于把值同步回读。两条路径都用同一版 `src/run.js`，只切换 `driver.deferEdits`。
 
 | 路径 | `getState` 读取 | 已派发输入 | 最终状态 |
 | --- | ---: | ---: | --- |
 | 逐步验证（不开启 `deferEdits`） | 5 | 4 | `dispatched`，`Save` 被调用 |
 | 0.5.0 `task` 延迟验证 | **3** | 4 | `dispatched`，`Save` 被调用 |
 
-读取少了 2 次，输入没有增加也没有减少；`setValue` 的字段值仍为 `Ada`、`ada@example.com`，`Notify` 仍被勾上，保存按钮的 ID 4 在两条路径中都被调用。`node docs/task-read-benchmark.mjs` 可复现；`docs/task-read-benchmark.json` 记录原始计数。这个夹具没有真实 UI 自动化、模型规划或网络耗时，不能用来宣称端到端加速。真实 Windows 的时间结果仍只有前面 `act` 表格的 0.4.0 三轮 A/B；0.5.x 未重测。
+读取少 2 次，输入没有增减：`setValue` 的字段值仍是 `Ada`、`ada@example.com`，`Notify` 仍被勾上，`Save` 按钮 ID 4 在两条路径都被调用。复现命令是 `node docs/task-read-benchmark.mjs`，原始计数在 `docs/task-read-benchmark.json`。
 
-## 改了什么
+**它不能证明什么：** 没有真实 UI 自动化、模型规划或网络耗时，不能拿来说“端到端加速”。真实 Windows 时间结果仍只有前面的 0.4.0 `act` 三轮 A/B；0.5.x 未重测。
 
-1. **Windows 控件方言**：[src/windows.js](src/windows.js) 将 UI Automation 的 `Window`、`Edit`、`CheckBox`、`Document` 等角色归一为插件已有的 `AX*` 方言，把复选框 `true`/`false` 归一为 `1`/`0`，并保留含斜杠的控件 ID。没有这一步，`observe` 的 `incomplete` 和后续定位无法在 Windows 表单上正常工作。
-2. **`cua_run_code` 内执行**：满足“后台、无截图、无过滤、无逐条回执、无高风险字段值”的完整 `act` 计划可直接在已授权程序内通过同一个 `run()` 引擎执行，不再为每个 `fill`/`find` 回到模型侧请求下一个程序。需要审批或遇到未知情况时仍交回宿主。
-3. **延迟验证**：安全编辑可以连续派发，但提交、计划结束、显式 `until`、观察条件变化或存在高风险字段时，会先读取并核对所有待验证修改；不一致则回到 `value-mismatch`，不继续提交。单元测试覆盖了静默拒绝、最后一个编辑后直接结束、以及提前满足 `until` 三类反例。
-4. **`task` 的合并读取**：0.5.0 允许没有 `until` 的 `task` 也把有 `postcondition` 的 `fill`/`check`/`uncheck` 延迟到下一次必须读取或结束前统一验证；遇到非安全步骤仍先清理待验证队列。显式 `until`、不完整视图、安全焦点、缺少可检查条件等情况仍不合并。
-5. **几何吸附**：`click`/`hold` 没有显式引用控件时，用最新读取的窗口 `bounds` 与 AX 元素矩形把 0–999 相对坐标落到命中的最小可交互控件，并从元素 ID 派发；文本输入控件不参与吸附。
-6. **流式光标与技能**：Web overlay 的光标只在当前主视图有进行中的屏幕操作工具调用时显示，节奏取该调用期间当前会话的可见增量速度，不操作电脑；包内新增 `shouzhuo-cursor` 技能。两项都不改变上表的电脑操作数字。
+## 5. 我们到底改了什么（从第一版到 0.7.0）
 
-## 复现、范围与失败样本
+1. **Windows 控件方言**：[src/windows.js](src/windows.js) 把 UI Automation 的 `Window`、`Edit`、`CheckBox`、`Document` 等角色归一成插件已有的 `AX*` 方言，复选框的 `true`/`false` 归一成 `1`/`0`，并保留含斜杠的控件 ID。没有这一步，`observe` 的 `incomplete` 和后续定位在 Windows 表单上无法正常工作。
+2. **`cua_run_code` 内执行**：满足“后台、无截图、无过滤、无逐条回执、无高风险字段值”的完整 `act` 计划，可以直接在已授权程序里用同一个 `run()` 引擎执行，不再每个 `fill`/`find` 都回模型侧请求下一个程序。需要审批或遇到未知情况仍交回宿主。
+3. **延迟验证**：安全编辑可以连着派发，但提交、计划结束、显式 `until`、观察条件变化或高风险字段值出现时，先读取并核对所有待验证修改；不一致则 `value-mismatch`，不继续提交。单元测试覆盖静默拒绝、最后编辑后直接结束、提前满足 `until` 三类反例。
+4. **`task` 的合并读取**：0.5.0 允许没有 `until` 的 `task` 也把有 `postcondition` 的 `fill`/`check`/`uncheck` 延迟到下一次必须读取或结束前统一验证；遇到非安全步骤先清空待验证队列。显式 `until`、不完整视图、安全焦点、缺少可检查条件等情况仍不合并。
+5. **几何吸附**：`click`/`hold` 没写控件 ID 时，用最新窗口 `bounds` 和 AX 控件矩形，把 0–999 相对坐标落到命中的最小可交互控件，然后用元素 ID 派发；文本输入控件不参与吸附。
+6. **流式光标与技能**：Web overlay 只在当前主视图有进行中的屏幕操作工具调用时显示，节奏取该调用期间当前会话的可见增量速度，不操作电脑；包内新增 `shouzhuo-cursor` 技能。两项都不改变上表的电脑操作数字。0.7.0 只是给这个 overlay 加随机皮肤，同样不改这些数字。
 
-- 驱动器：[windows-harness.mjs](docs/windows-harness.mjs) 在真实 CUA provider 上运行，并通过 DSH 风格的 `cua_run_code` 工具执行环境加载 `cua_flow`。它统计实际 provider 调用、程序段和壁钟；没有模拟 input 或返回固定耗时。用 `makeHarness({ srcDir, cua })` 指向插件源码目录和 CUA 调用函数即可重放；窗口夹具是临时 WinForms 窗口，不随包分发。
-- 数据：[docs/windows-benchmark.json](docs/windows-benchmark.json) 保存全部 12 次结果（`kind` 为 `now`/`until`，`opt` 为基线/本版，`round` 为轮次），含每轮 metrics、程序数、CUA 调用数、状态和回执。
-- 样本只有 1 个测试表单 × 4 种条件 × 3 轮。中位数用于抵抗抖动，但样本很少，不能证明对所有 Windows 应用或长任务都成立。
-- 另有同一窗口的首轮预试与历史骨架实验，没有并入这 12 次数据；它们测得的“更早输入”并未在当前三轮中稳定复现，因此不用于宣称收益。
-- 只测得约 **22.65%** 的工具内部耗时下降、约 **46%** 的观测耗时下降，没有达到“快 100 倍”，也不能给出端到端模型对话的加速倍数。
+## 6 复现范围与失败样本
+
+- **驱动器：** [docs/windows-harness.mjs](docs/windows-harness.mjs) 在真实 CUA provider 上跑，并通过 DSH 风格的 `cua_run_code` 工具环境加载 `cua_flow`。它统计实际 provider 调用、程序段和壁钟，没有模拟 input 或写死耗时。`makeHarness({ srcDir, cua })` 指向源码目录和 CUA 调用函数即可重放；窗口夹具是临时 WinForms 窗口，不随包分发。
+- **数据：** [docs/windows-benchmark.json](docs/windows-benchmark.json) 保存全部 12 次结果（`kind` 为 `now`/`until`，`opt` 为基线/本版，`round` 为轮次），含每轮 metrics、程序数、CUA 调用数、状态和回执。
+- **样本很少：** 只有 1 个测试表单 × 4 种条件 × 3 轮。中位数只能减少一点抖动，不能证明对所有 Windows 应用或长任务都成立。
+- **没并入的：** 另有一轮同一窗口的预试和历史骨架实验，没有算进这 12 次；它们“更早输入”的好处没在三轮里稳定复现，所以不拿来宣称收益。
+- **诚实结论：** 约 **22.65%** 的工具内部耗时下降、约 **46%** 的观测耗时下降；没达到“快 100 倍”，也不能给出端到端模型对话的加速倍数。
+- **旧数据：** 不要把这个 fork 的数字和旧版 macOS 的准确性数据混在一起讲；它们不是同一个测试对象。
+
+## 7. 我想自己复现，从哪开始
+
+1. 先装好 Node.js 22+ 并拿到仓库代码，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+2. 运行 `npm test` 看 153 个测试是否全绿；测试不申请桌面权限、不访问网络。
+3. Windows 的真实硬件/桌面采集需要本机 DSH CUA provider 与一个 WinForm 夹具。`docs/windows-harness.mjs` 是入口，数据在 `docs/windows-benchmark.json`。
+4. 只对确定性计数感兴趣：运行 `node docs/task-read-benchmark.mjs`，看 5→3 的读取次数表。
+5. 指标怎么算：看 `test/docs.test.js` 中对 12 条记录重新求中位数并比对的断言，避免只改文档表格却对不上原始数据。
