@@ -3,7 +3,7 @@
 **一句话：给你的动画里画一个“会演戏”的假鼠标。**
 它让录屏、演示、网页或幻灯片里的鼠标有缓动、微弧指向、点击回弹、拖拽惯性和名牌跟随。**它不是控制你电脑系统鼠标的技能**；如果你要的是让电脑自己点按钮，请看 [DSH Skydive 主仓库](../../README.md) 的 `cua_flow`。
 
-> 先看效果：<https://github.com/user-attachments/assets/eb965c62-9a39-48e9-8290-15835c058e64>
+> 先看效果：下面四段演示 GIF，也可以直接打开 [微弧指向](demos/point.gif) 或 [点击回弹](demos/click.gif)。
 
 这个 `shouzhuo-cursor` 技能已经**内置在 [DSH Skydive](../../README.md)** 里。安装 DSH Skydive 之后就已经有了，不用再装一遍。这个文件夹里的 `SKILL.md` 是给 Agent 读的“说明书”，不是给你逐行执行的任务清单。
 
