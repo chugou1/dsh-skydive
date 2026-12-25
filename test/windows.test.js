@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { normalizeRow, normalizeTree } from '../src/windows.js'
-import { summarize } from '../src/surface.js'
+import { summarize, surfaceCacheStats } from '../src/surface.js'
 import { visibleParagraphs } from '../src/paragraphs.js'
 import { command } from '../src/commands.js'
 import { describe, hasListItem } from '../src/controls.js'
@@ -87,4 +88,85 @@ test('generated UIA rows normalize to one stable AX dialect row without changing
     assert.ok(once.includes(`"${title}"`), once)
     assert.ok(!/\] (?:Window|Text|Edit|Document|Other|Pane|Header|Hyperlink|PasswordBox|PopUpButton|Button|CheckBox|TabItem|TreeItem|CustomControl)(?=\s)/.test(once), once)
   }
+})
+
+const cacheState = (tree = raw) => ({
+  appHandle: 'cache-app', windowId: '723432', focusedWindowId: '723432', tree,
+  truncated: false, hasUnreadableElements: false,
+  windows: [{ windowId: '723432', bounds: { x: 10, y: 20, width: 500, height: 400 } }],
+})
+
+const frameOf = (state, view, image) => createHash('sha256').update(JSON.stringify([
+  state.appHandle, state.windowId, state.focusedWindowId,
+  state.windows.find(window => window.windowId === state.windowId)?.bounds,
+  state.truncated, state.hasUnreadableElements, view.tree,
+  image?.attachment?.attachmentId ?? image?.attachmentId,
+])).digest('hex').slice(0, 24)
+
+test('repeated identical trees keep every summary field and frame deterministic', () => {
+  const state = cacheState()
+  const first = summarize(state)
+  const second = summarize({ ...state, snapshotId: 'reading-2' })
+  const cached = summarize(state)
+  assert.equal(first.frame, second.frame)
+  assert.equal(first.frame, cached.frame)
+  assert.equal(first.frame, frameOf(state, first))
+  assert.equal(first.tree, second.tree)
+  assert.equal(first.snapshotId, undefined)
+  assert.equal(second.snapshotId, 'reading-2')
+  for (const key of ['axControls', 'axEmpty', 'secureFocus', 'incomplete', 'onScreen']) assert.equal(first[key], second[key], key)
+  assert.deepEqual([...first.elements], [...second.elements])
+})
+
+test('a caller mutating an elements Map cannot poison the cached analysis', () => {
+  const state = cacheState()
+  const first = summarize(state)
+  first.elements.clear()
+  first.elements.set('fake', 'poison')
+  first.tree = 'mutated'
+  const second = summarize(state)
+  assert.equal(second.elements.has('fake'), false)
+  assert.ok(second.elements.get('42/526454').includes('"Alice"'))
+  assert.ok(second.tree.startsWith('- [42/723432] AXWindow'))
+})
+
+test('cached frames change with every frame-material field and a one-off image', () => {
+  const state = cacheState()
+  const frames = new Set()
+  for (const changed of [
+    state,
+    { ...state, appHandle: 'other-app' },
+    { ...state, windowId: 'other' },
+    { ...state, focusedWindowId: 'other' },
+    { ...state, windows: [{ windowId: state.windowId, bounds: { x: 0, y: 0, width: 501, height: 400 } }] },
+    { ...state, truncated: true },
+    { ...state, hasUnreadableElements: true },
+  ]) {
+    const view = summarize(changed)
+    frames.add(view.frame)
+    assert.equal(view.frame, frameOf(changed, view))
+  }
+  assert.equal(frames.size, 7)
+  const withImage = { attachmentId: 'image-1' }
+  assert.equal(summarize(state, withImage).frame, frameOf(state, summarize(state), withImage))
+})
+
+test('the tree and frame caches stay bounded and never retain marked secure trees', () => {
+  for (let i = 0; i < 20; i++) {
+    const tree = raw.replace('Skydive Form Lab', `Cache Lab ${i}`)
+    const once = summarize(cacheState(tree))
+    once.elements.set('poison-before-admission', 'must not survive')
+    summarize(cacheState(tree))
+  }
+  assert.ok(surfaceCacheStats().trees <= 8)
+  assert.ok(surfaceCacheStats().retainedTrees <= 9)
+  const state = cacheState()
+  for (let i = 0; i < 50; i++) summarize({ ...state, focusedWindowId: `focus-${i}` })
+  assert.ok(surfaceCacheStats().maxFrames <= 32)
+  assert.ok(surfaceCacheStats().maxFrames > 0)
+  const before = surfaceCacheStats().trees
+  const secret = raw + '\n  - [42/999] PasswordBox "Password" = "must-not-enter-cache"'
+  const view = summarize(cacheState(secret))
+  assert.equal(view.tree.includes('must-not-enter-cache'), false)
+  assert.equal(surfaceCacheStats().trees, before)
 })

@@ -6,6 +6,7 @@ import { normalizeTree } from './windows.js'
 export const treeLimits = Object.freeze({ maxElements: 1200, maxDepth: 32 })
 export const expandedLimits = Object.freeze({ maxElements: 4000, maxDepth: 48 })
 const secure = /AXSecureTextField|AXSecureInput|password(?:field| edit)|密码框/i
+const secureTree = /AXSecureTextField|AXSecureInput|password(?:field| edit|box)|密码框/i
 const actionable = /^\s*-?\s*\[([\w.:/\-]+)\]\s+/
 export const costly = /\b(send|submit|purchase|pay|buy|checkout|delete|remove|trash|erase|confirm|post|publish|transfer|allow|grant|install|subscribe|share|discard|sign in|password|token|secret)\b|发送|提交|支付|购买|删除|移除|确认|转账|授权|发布|分享|密码|密钥|安装|允许/iu
 const transientRead = /NATIVE_ERROR|AXError|Accessibility read .*failed|AXFocusedWindow|error -2520\d/i
@@ -69,21 +70,101 @@ function countInteractive(rows) {
   return count
 }
 
-export function summarize(state, image) {
-  const rows = normalizeTree(state.tree).split('\n')
+// Snapshot polling often repeats the same accessibility tree while the frame
+// metadata changes. Keep only the bounded tree-derived analysis. Public results
+// still get a fresh Map so mutating one view can never poison another.
+const surfaceCache = new Map()
+let pendingTree = null
+const SURFACE_CACHE_LIMIT = 8
+const SURFACE_CACHE_MAX_CHARS = 2_000_000
+const FRAME_CACHE_LIMIT = 32
+
+function analyzeSurface(tree, cacheable = false) {
+  const rows = normalizeTree(tree).split('\n')
   const visible = rows.filter(row => !secure.test(row))
-  const tree = visible.join('\n')
-  const elements = indexRows(visible)
-  const axControls = countInteractive(rows)
+  return {
+    tree: visible.join('\n'),
+    entries: cacheable ? [...indexRows(visible)] : indexRows(visible),
+    axControls: countInteractive(rows),
+    secureFocus: rows.some(row => secure.test(row) && /\bfocused\b/.test(row)),
+    frames: new Map(),
+  }
+}
+
+function cachedAnalysis(tree) {
+  if (typeof tree !== 'string' || tree.length > SURFACE_CACHE_MAX_CHARS) {
+    pendingTree = null
+    return null
+  }
+  // Only already-vetted trees can be in the map. Equal string content carries
+  // the same safe content back, so hits can skip the expensive marker scan.
+  const hit = surfaceCache.get(tree)
+  if (hit) {
+    surfaceCache.delete(tree)
+    surfaceCache.set(tree, hit)
+    pendingTree = null
+    return hit
+  }
+  if (tree.includes('Password') || secureTree.test(tree)) {
+    pendingTree = null
+    return null
+  }
+  // Only admit a tree after seeing the exact value again. One-off screens pay
+  // the uncached cost without building and retaining a dead cache entry.
+  if (pendingTree !== tree) {
+    pendingTree = tree
+    return null
+  }
+  pendingTree = null
+  const analysis = analyzeSurface(tree, true)
+  surfaceCache.set(tree, analysis)
+  if (surfaceCache.size > SURFACE_CACHE_LIMIT) surfaceCache.delete(surfaceCache.keys().next().value)
+  return analysis
+}
+
+function cachedFrame(analysis, state, image) {
+  const metadata = [state.appHandle, state.windowId, state.focusedWindowId,
+    state.windows?.find(w => w.windowId === state.windowId)?.bounds,
+    state.truncated, state.hasUnreadableElements,
+    image?.attachment?.attachmentId ?? image?.attachmentId]
+  const key = JSON.stringify(metadata)
+  const hit = analysis.frames.get(key)
+  if (hit !== undefined) {
+    analysis.frames.delete(key)
+    analysis.frames.set(key, hit)
+    return hit
+  }
+  const frame = createHash('sha256').update(JSON.stringify(metadata.slice(0, 6).concat(analysis.tree, metadata[6]))).digest('hex').slice(0, 24)
+  analysis.frames.set(key, frame)
+  if (analysis.frames.size > FRAME_CACHE_LIMIT) analysis.frames.delete(analysis.frames.keys().next().value)
+  return frame
+}
+
+// Bounded-cache observability without exposing retained screen text.
+export function surfaceCacheStats() {
+  let frames = 0
+  let maxFrames = 0
+  for (const analysis of surfaceCache.values()) {
+    frames += analysis.frames.size
+    maxFrames = Math.max(maxFrames, analysis.frames.size)
+  }
+  return { trees: surfaceCache.size, retainedTrees: surfaceCache.size + (pendingTree === null ? 0 : 1), frames, maxFrames }
+}
+
+export function summarize(state, image) {
+  // Never retain trees containing a secure-field marker: the raw string key
+  // could outlive the caller's snapshot. Those reads keep the uncached path.
+  const cached = cachedAnalysis(state.tree)
+  const analysis = cached ?? analyzeSurface(state.tree)
+  const { tree, axControls, secureFocus } = analysis
+  const elements = cached ? new Map(analysis.entries) : analysis.entries
   const window = state.windows?.find(w => w.windowId === state.windowId)
   const bounds = window?.bounds
-  const material = [state.appHandle, state.windowId, state.focusedWindowId, bounds, state.truncated,
-    state.hasUnreadableElements, tree, image?.attachment?.attachmentId ?? image?.attachmentId]
-  const frame = createHash('sha256').update(JSON.stringify(material)).digest('hex').slice(0, 24)
+  const frame = cachedFrame(analysis, state, image)
   return { frame, tree, elements, image, bounds, at: performance.now(), time: Date.now(),
     snapshotId: state.snapshotId, focused: state.focusedWindowId,
     onScreen: window?.isOnScreen,
-    secureFocus: rows.some(row => secure.test(row) && /\bfocused\b/.test(row)),
+    secureFocus,
     axControls, axEmpty: axControls === 0,
     incomplete: Boolean(state.truncated || state.hasUnreadableElements) }
 }

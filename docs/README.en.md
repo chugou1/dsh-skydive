@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **191 / 191 automated tests passing** on this source tree.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **196 / 196 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
@@ -242,6 +242,8 @@ On a real WinForms form on Windows 11, three alternating A/B rounds with the sam
 The ordinary 0.4.0 `act` path reduced the **tool-internal** median by **22.65%** (951.52 ms), cut window reads from six to three and still dispatched the same five inputs. It is **not a 100× speed-up**, and does not include model generation time. An explicit `until` needs stepwise checking and showed no saving. These numbers belong to 0.4.0; there has been no new real-timing evidence since 0.5.0.
 
 The 0.5.0 `task` batching check reduced reads from five to three for the same four dispatches on a deterministic mock fixture. That is a read count, not wall time. Full raw data, limits and reproduction: [BENCHMARK.md](../BENCHMARK.md).
+
+A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row tree. On repeated reads, `summarize` went from a 1,829,290 ns median to 52,486 ns (−97.13%; ratio of sample minima: 37.34×). This measures only computation on a repeated tree. A brand-new tree was about 6.6% slower in this single stage, and no end-to-end click or conversation latency was measured. Bounds, secure-field bypass and reproduction are in the [hot-path note](hotpath-cache.md); do not turn this stage ratio into a perceived-speed claim.
 
 ---
 

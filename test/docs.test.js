@@ -101,3 +101,32 @@ test('the published Windows benchmark JSON supports every summary row', () => {
     }
   }
 })
+
+test('published hot-path claims follow the final samples, cooling costs and control runs', () => {
+  const hot = JSON.parse(read('docs/hotpath-cache-benchmark.json'))
+  const cold = JSON.parse(read('docs/hotpath-cold-benchmark.json'))
+  assert.equal(hot.rows, 1200)
+  assert.equal(hot.rounds, 51)
+  assert.equal(hot.iterationsPerSample, 100)
+  assert.equal(hot.cases.length, 4)
+  for (const item of hot.cases) {
+    assert.equal(item.speedup, Math.min(...item.baselineSamplesNs) / Math.min(...item.candidateSamplesNs), item.name)
+    assert.ok(item.candidateNsPerCall > 0 && item.baselineNsPerCall > 0)
+    assert.equal(item.reductionPct, (1 - 1 / item.speedup) * 100, item.name)
+  }
+  const raw = hot.cases.find(item => item.name === 'summarize raw UIA tree (1200 rows)')
+  const ax = hot.cases.find(item => item.name === 'summarize already-normalized AX tree (1200 rows)')
+  assert.ok(Math.abs(raw.speedup - 37.34) < 0.02)
+  assert.ok(Math.abs(ax.speedup - 31.23) < 0.02)
+  assert.ok(raw.candidateNsPerCall < raw.baselineNsPerCall / 30)
+  for (const item of hot.cases.filter(item => item.name.startsWith('normalizeTree'))) {
+    assert.ok(item.speedup > 0.95 && item.speedup < 1.05, 'unchanged control must stay near 1×: ' + item.name)
+  }
+  assert.equal(cold.rowsPerTree, 800)
+  assert.equal(cold.cases.length, 2)
+  const miss = cold.cases.find(item => item.name.includes('cache miss every call'))
+  const churn = cold.cases.find(item => item.name.includes('every frame metadata differs'))
+  assert.ok(miss.candidateNsPerCall > miss.baselineNsPerCall, 'cold miss regression must remain visible')
+  assert.ok(Math.abs((miss.candidateNsPerCall / miss.baselineNsPerCall - 1) * 100 - 6.56) < 0.05)
+  assert.ok(churn.speedup > 12 && churn.candidateNsPerCall < churn.baselineNsPerCall / 4)
+})
