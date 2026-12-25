@@ -6,6 +6,7 @@ coverage/
 .pnpm-store/
 .local-bench.*/
 *.log
+!docs/evidence/*.log
 .env
 .env.*
 .npmrc

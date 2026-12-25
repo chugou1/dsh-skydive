@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const read = file => readFileSync(root + file, 'utf8').replace(/\r\n/g, '\n')
 const project = 'https://github.com/qq123443/dsh-skydive/'
+const tracked = new Set(execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean))
 
 function checkLinks(file, packed) {
   const text = read(file).replace(/^```[^\n]*\n[\s\S]*?^```\s*$/gm, '')
@@ -27,6 +28,7 @@ function checkLinks(file, packed) {
     } else {
       target = path ? posix.join(posix.dirname(file), path) : file
       if (packed) assert.ok(packed.has(target), 'Not packed: ' + context)
+      else assert.ok(tracked.has(target), 'Not tracked: ' + context)
     }
     assert.ok(!target.startsWith('../') && existsSync(root + target), context)
     if (anchor) {

@@ -1,0 +1,10 @@
+MISSION_BFS_STATS {"maxDepth":6,"actions":15,"uniqueStates":747,"representativeTraces":747,"transitionsApplied":5010,"accepted":4363,"rejected":647,"invariantChecks":5011,"perDepth":[{"depth":1,"expanded":1,"edges":15,"statesDiscoveredAtThisDepth":9,"visitedTotal":10},{"depth":2,"expanded":9,"edges":135,"statesDiscoveredAtThisDepth":16,"visitedTotal":26},{"depth":3,"expanded":16,"edges":240,"statesDiscoveredAtThisDepth":35,"visitedTotal":61},{"depth":4,"expanded":35,"edges":525,"statesDiscoveredAtThisDepth":84,"visitedTotal":145},{"depth":5,"expanded":84,"edges":1260,"statesDiscoveredAtThisDepth":189,"visitedTotal":334},{"depth":6,"expanded":189,"edges":2835,"statesDiscoveredAtThisDepth":413,"visitedTotal":747}],"elapsedMs":347}
+✔ bounded BFS: 6 steps across 15 abstract actions preserves mission invariants (349.7179ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 509.3838
