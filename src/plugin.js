@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
-import { compile, workflowOptions } from './workflow.js'
-import { grammar } from './commands.js'
-import { Snapshot } from './snapshot.js'
-import { createDriver } from './dsh.js'
-import { inputGuidance, metrics, report, validate } from './run.js'
-import { checkRename, parseTable, renameIndex, tableSchema } from './table.js'
-import { dialogHint } from './dialog.js'
-import { Mission } from './mission.js'
+import { compile, workflowOptions } from './planner/workflow.js'
+import { grammar } from './planner/commands.js'
+import { Snapshot } from './runtime/snapshot.js'
+import { createDriver } from './runtime/dsh.js'
+import { inputGuidance, metrics, report, validate } from './runtime/run.js'
+import { checkRename, parseTable, renameIndex, tableSchema } from './observation/table.js'
+import { dialogHint } from './observation/dialog.js'
+import { Mission } from './runtime/mission.js'
 
 export const name = 'dsh-skydive'
 export const inject = ['tools', 'agents']
@@ -165,7 +165,7 @@ export function apply(ctx, config = {}) {
       const runCode = ctx.tools.get('run_code', agent)
       if (exec.parent && runCode && (!exec.toolStep || exec.toolStep.declares(runCode))) {
         if (panel) throw new Error('Use the voice panel from the standard preset')
-        const url = JSON.stringify(new URL('./ptc.js', import.meta.url).href)
+        const url = JSON.stringify(new URL('./runtime/ptc.js', import.meta.url).href)
         return { status: 'ptc', instruction: 'Initialize once in run_code, then call await flow(args). No input was dispatched.',
           code: 'var { connectFlow } = await import(' + url + '); var flow = connectFlow(() => tools)' }
       }

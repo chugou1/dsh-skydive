@@ -1,6 +1,6 @@
 {
   "name": "dsh-skydive",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "license": "SEE LICENSE IN NOTICE.md",
   "description": "Computer-use acceleration for DeepSeek Harness, with Windows UI Automation support, conditional geometric snapping, delayed task verification, honest AX fallbacks, and a screen-call-gated token-flow pointer with randomized local skins.",
   "type": "module",
@@ -17,13 +17,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test \"test/**/*.test.js\"",
+    "prepack": "npm test"
   },
   "main": "./src/plugin.js",
   "exports": {
     ".": "./src/plugin.js",
     "./client": "./src/client.js",
-    "./ptc": "./src/ptc.js",
+    "./ptc": "./src/runtime/ptc.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
@@ -37,12 +38,11 @@
     "cordis.patch.yml",
     "profiles",
     "locale",
-    "icon.svg",
     "CHANGELOG.md",
-    "BENCHMARK.md",
-    "BUGS.md",
+    "ARCHITECTURE.md",
     "CONTRIBUTING.md",
     "docs",
+    "benchmarks",
     "formal"
   ],
   "dsh": {
@@ -58,7 +58,7 @@
       ]
     }
   },
-  "icon": "./icon.svg",
+  "icon": "./assets/icon.svg",
   "keywords": [
     "deepseek-harness",
     "dsh-plugin",

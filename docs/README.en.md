@@ -1,11 +1,11 @@
-# <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
+# <img src="../assets/icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.8.2** · **201 / 201 automated tests passing** on this source tree.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.9.0** · **203 / 203 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
 
-[中文](../README.md) · [Install details](installation.md) · [Examples](usage.md) · [Token-flow cursor](token-flow.md) · [Cursor skins](skins.md) · [Windows benchmark](../BENCHMARK.md) · [Invariants](INVARIANTS.md)
+[中文](../README.md) · [Install details](./guides/installation.md) · [Examples](./guides/usage.md) · [Token-flow cursor](./architecture/token-flow.md) · [Cursor skins](./guides/skins.md) · [Windows benchmark](../benchmarks/README.md) · [Invariants](./architecture/INVARIANTS.md)
 
 ---
 
@@ -167,7 +167,7 @@ Afterwards, read the current state back to me. If a label does not match or seve
 
 ## 6. The six random skins
 
-Version 0.8.2 embeds six original token-flow skins:
+Version 0.9.0 embeds six original token-flow skins:
 
 | Skin ID | Display name | Trail |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ Version 0.8.2 embeds six original token-flow skins:
 
 **Skins change only the overlay.** They do not affect the system pointer, clicks, snapping or computer-use behaviour.
 
-> These six abstract designs were newly drawn for this project. Their source SVGs and embedded forms are **CC BY 4.0**: reuse and commercial redistribution are allowed with [attribution and the licence link](../assets/skins/ATTRIBUTION.md). Third-party fan art shipped in 0.8.1 and earlier was removed and is not covered by that licence. See [Cursor skins](skins.md).
+> These six abstract designs were newly drawn for this project. Their source SVGs and embedded forms are **CC BY 4.0**: reuse and commercial redistribution are allowed with [attribution and the licence link](../assets/skins/ATTRIBUTION.md). Third-party fan art shipped in 0.8.1 and earlier was removed and is not covered by that licence. See [Cursor skins](./guides/skins.md).
 
 ---
 
@@ -211,12 +211,13 @@ Skip this section if you only want to use it.
 - A relative `click` / `hold` becomes an element ID **only when** the AX view is complete, the control is enabled, has an interactive role and finite geometry, and contains the point. A title-bar-only tree, text fields, missing geometry and `screenOnly` are left as raw coordinates. Do not call “screenshot + AX” a universal double guarantee.
 - Previews can still expose window text to the model. Accepted inputs are not undone by cancellation. Inspect receipts before continuing.
 
-Full parameter and syntax reference: [Examples](usage.md) and [Reference](reference.md).
+Full parameter and syntax reference: [Examples](./guides/usage.md) and [Reference](./reference/tools.md).
 
 ---
 
-## 8. What changed from 0.4.0 to 0.8.2
+## 8. What changed from 0.4.0 to 0.9.0
 
+- **0.9.0** — split source into planner, observation and runtime layers, mirrored tests to match, grouped documentation by purpose and collected benchmark scripts and evidence under `benchmarks/`; tool behaviour is unchanged, with new structural contracts and a complete repository map.
 - **0.4.0** — Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans.
 - **0.5.0** — token-flow Shouzhuo pointer, bundled `shouzhuo-cursor` skill, delayed `task` verification and conditional geometric snapping.
 - **0.5.1** — clearer guidance when AX exposes only window chrome, receipt-suffix fixes, and extra regression coverage for minimized windows and PTC duplicate protection.
@@ -227,7 +228,7 @@ Full parameter and syntax reference: [Examples](usage.md) and [Reference](refere
 - **0.8.2** — removed six fan-art skins with restricted terms and replaced them with original SVG trails under CC BY 4.0; added a scoped MIT licence for the independently added source and test files explicitly listed in NOTICE, with unresolved contributor attribution called out.
 - **0.8.1** — documentation-only revision: accurate cache wording, bundled GIF previews and publication records; runtime code is unchanged.
 
-More detail: [Changelog](../CHANGELOG.md), [Installation](installation.md), [Token-flow cursor](token-flow.md), [Cursor skins](skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
+More detail: [Changelog](../CHANGELOG.md), [Installation](./guides/installation.md), [Token-flow cursor](./architecture/token-flow.md), [Cursor skins](./guides/skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
 
 ---
 
@@ -244,9 +245,9 @@ On a real WinForms form on Windows 11, three alternating A/B rounds with the sam
 
 The ordinary 0.4.0 `act` path reduced the **tool-internal** median by **22.65%** (951.52 ms), cut window reads from six to three and still dispatched the same five inputs. It is **not a 100× speed-up**, and does not include model generation time. An explicit `until` needs stepwise checking and showed no saving. These numbers belong to 0.4.0; there has been no new real-timing evidence since 0.5.0.
 
-The 0.5.0 `task` batching check reduced reads from five to three for the same four dispatches on a deterministic mock fixture. That is a read count, not wall time. Full raw data, limits and reproduction: [BENCHMARK.md](../BENCHMARK.md).
+The 0.5.0 `task` batching check reduced reads from five to three for the same four dispatches on a deterministic mock fixture. That is a read count, not wall time. Full raw data, limits and reproduction: [benchmarks/README.md](../benchmarks/README.md).
 
-A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row tree. On repeated reads, `summarize` went from a 1,862,680 ns median to 1,943 ns (−99.90% median change; sample-minima ratio 1,321.23×). The final version uses a lazy copy-on-write view instead of populating a fresh 1,200-entry native Map on every call. This measures only computation on a repeated tree; a brand-new tree was 3.71% faster in this final sample, while same-day reruns changed direction, so neither a stable gain nor a stable regression is claimed. No end-to-end click or conversation latency was measured. The [hot-path note](hotpath-cache.md) covers normal Map operations, isolation, native-slot compatibility limits, bounds and reproduction; do not turn the minima ratio into a perceived-speed claim.
+A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row tree. On repeated reads, `summarize` went from a 1,862,680 ns median to 1,943 ns (−99.90% median change; sample-minima ratio 1,321.23×). The final version uses a lazy copy-on-write view instead of populating a fresh 1,200-entry native Map on every call. This measures only computation on a repeated tree; a brand-new tree was 3.71% faster in this final sample, while same-day reruns changed direction, so neither a stable gain nor a stable regression is claimed. No end-to-end click or conversation latency was measured. The [hot-path note](../benchmarks/hotpath-cache.md) covers normal Map operations, isolation, native-slot compatibility limits, bounds and reproduction; do not turn the minima ratio into a perceived-speed claim.
 
 ---
 
@@ -259,10 +260,10 @@ A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row
 | Installed, but there is no `cua_flow` | Not enabled, not restarted, wrong profile or no new conversation | Enable SkyDive, fully quit/reopen, start a new conversation; keep `--profile desktop` and `--profile web` separate |
 | It only shows a plan, no clicks | Default preview mode | Reply: “Confirmed. Run that plan in `background` mode.” |
 | `sessionLocked: true` | The desktop is locked | Unlock it, then send the request again |
-| It returns `ptc` | The current preset is not the standard one | See [program preset](configuration.md#程序预设), or start a new conversation with the standard preset |
+| It returns `ptc` | The current preset is not the standard one | See [program preset](./reference/configuration.md#程序预设), or start a new conversation with the standard preset |
 | Windows controls cannot be read, or `axEmpty: true` | The app paints its own UI and exposes only window chrome | Ask for `vision: true` / `screenOnly: true` and use screenshot-relative coordinates; automatic snapping is not available there |
 | No pointer in a fresh conversation | By design: it only shows during screen-operation calls | Send a request that actually invokes `cua_flow`; a fast `status` call can finish before you notice |
-| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.8.2 |
+| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.9.0 |
 | The skin never changes | It is fixed for one call; asking in chat does not change it | Finish the call and start a new screen-operation call; each new appearance is random |
 | My system mouse did not change | By design | The Shouzhuo pointer is an overlay that follows the call's output rhythm; it is not the system pointer |
 | Clicks miss in a Windows app | The view has only a title bar, or the point is over a text field | `observe` first and look for `AX*` controls; otherwise use screenshot coordinates; text fields do not snap — check `trace` for `snapped: true` |
@@ -270,7 +271,7 @@ A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row
 | Locked desktop, permission denied or refused | The system or DSH has not granted access | Stop input, unlock/authorize, then observe again; do not bypass a refusal |
 | `npm test` fails | Wrong Node version or wrong folder | Run `node -v` (must be ≥22), then `npm test` inside the repository |
 
-More installation checks: [docs/installation.md](installation.md).
+More installation checks: [docs/guides/installation.md](./guides/installation.md).
 
 ---
 
@@ -297,7 +298,7 @@ npm test
 npm pack
 ```
 
-Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **201 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
+Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **203 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration, minimized-window regressions, layered-import checks and layout guards). Passing `npm test` is not a real-desktop acceptance run; see [docs/engineering/BUGS.md](./engineering/BUGS.md) for the host probes actually executed, measured facts and blockers. Start with the [architecture map](../ARCHITECTURE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 

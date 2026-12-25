@@ -1,0 +1,146 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { compile } from '../../src/planner/workflow.js'
+import { run } from '../../src/runtime/run.js'
+import { fixture } from '../helpers/fixture.js'
+
+const request = { op: 'apply', app: 'Fixture', mode: 'background' }
+
+test('compile a label workflow without changing user data or allowing extra instructions', () => {
+  const r = compile({ ...request, menu: 'Alpha', path: ['Edit'], fields: [['Name', 'a = b']],
+    enable: ['A'], disable: ['B'], submit: 'Save' })
+  assert.equal(r.plan, 'menu Alpha\nfind Edit\nfill Name = a = b\ncheck A\nuncheck B\nsubmit Save')
+  const doc = compile({ ...request, replacements: [['A', 'B']] })
+  assert.equal(doc.plan, 'key cmd+a\nreplace-lines [["A","B"]]\nkey cmd+s')
+  for (const item of [{ menu: 'x\nkey cmd+s' }, { fields: [['X', 'y\ninvoke 3']] },
+    { plan: 'key cmd+a' }, { enable: ['A'], disable: ['A'] }, { path: 'bad' },
+    { replacements: [['one', 'two']], submit: 'Save' }]) {
+    assert.throws(() => compile({ ...request, ...item }))
+  }
+})
+
+test('the popup, a dynamic menu and its dialog use only current observations', async () => {
+  const d = fixture()
+  d.tree = '- [1] AXRow "Alpha"\n- [2] AXPopUpButton "Alpha actions"'
+  const call = d.call
+  d.call = async (method, params, signal) => {
+    if (method === 'invoke') {
+      d.tree = { 2: '- [8] AXMenuItem "Edit"', 8: '- [6] AXTextField valueWritable=true "Name" = "Alpha"\n- [7] AXButton "Save"', 7: 'Updated' }[params.elementId]
+    }
+    if (method === 'setValue') d.tree = d.tree.replace('Alpha', params.value)
+    return call(method, params, signal)
+  }
+  const result = await run(compile({ ...request, menu: 'Alpha', path: ['Edit'], fields: [['Name', 'Beta']],
+    submit: 'Save', until: 'Updated' }), d, new AbortController().signal)
+  assert.equal(result.status, 'matched')
+  assert.equal(result.metrics.dispatched, 4)
+  assert.deepEqual(d.calls.filter(c => c.params.snapshotId).map(c => c.params.snapshotId), ['1', '2', '3', '4'])
+})
+
+test('apply submit prefers the exact button title over a lookalike', async () => {
+  for (const [exact, lookalike] of [['Save', 'Save and publish'], ['Record', 'Record copy']]) {
+    const d = fixture()
+    const names = [lookalike, exact]
+    d.tree = names.map((name, i) => `- [${i + 1}] AXButton "${name}"`).join('\n')
+    const call = d.call
+    const invoked = []
+    const receipt = exact === 'Save' ? 'Saved' : 'Recorded'
+    d.call = async (method, params, signal) => {
+      if (method === 'invoke') {
+        invoked.push(params.elementId)
+        d.tree += '\n' + receipt
+      }
+      return call(method, params, signal)
+    }
+    const result = await run(compile({ ...request, timeoutMs: 1, submit: exact, until: receipt }),
+      d, new AbortController().signal)
+    assert.equal(result.status, 'matched')
+    assert.deepEqual(invoked, ['2'])
+  }
+})
+
+test('an apply submission with an echoed field value requires an independent receipt', async () => {
+  const d = fixture()
+  d.tree = '- [1] AXTextField valueWritable=true "Name" = "Old"\n- [2] AXButton "Save"'
+  const call = d.call
+  const sent = []
+  d.call = async (method, params, signal) => {
+    if (method === 'setValue') {
+      sent.push(params.elementId)
+      d.tree = d.tree.replace('"Old"', JSON.stringify(params.value))
+    }
+    if (method === 'invoke') {
+      sent.push(params.elementId)
+      d.tree += '\nCheck the fields and try again'
+    }
+    return call(method, params, signal)
+  }
+  const result = await run(compile({ ...request, timeoutMs: 1, fields: [['Name', 'Gold']],
+    submit: 'Save', until: 'Gold' }), d, new AbortController().signal)
+  assert.equal(result.status, 'unverified')
+  assert.equal(result.metrics.dispatched, 2)
+  assert.deepEqual(sent, ['1', '2'])
+})
+
+test('document replacement accepts an independent receipt and still rejects field echoes', async () => {
+  assert.equal(compile({ ...request, replacements: [['A', 'B']], until: 'Saved' }).until, 'Saved')
+  const paragraphs = (lines, selected) => lines.map((s, i) =>
+    '- [' + i + '] AXTextArea ' + (selected ? 'selected ' : '') + 'valueWritable=true = "' + s +
+    '" selection=' + (selected ? '[0,' + s.length + '] selectedText="' + s + '"' : 'unavailable')).join('\n')
+  for (const saved of [true, false]) {
+    const d = fixture()
+    d.tree = paragraphs(['Old', 'Other'], true)
+    const call = d.call
+    d.call = async (method, params, signal) => {
+      if (method === 'paste') d.tree = paragraphs(params.text.split('\n'), false)
+      if (method === 'pressKey') d.tree += saved ? '\nSaved' : '\nSave failed'
+      return call(method, params, signal)
+    }
+    const result = await run(compile({ ...request, replacements: [['Old', 'New']], until: saved ? 'Saved' : 'New', timeoutMs: 2 }),
+      d, new AbortController().signal)
+    assert.equal(result.status, saved ? 'matched' : 'unverified')
+  }
+})
+
+test('a full document pair is positional, with exact selected text and a verified single save', async () => {
+  const initial = ['Team', 'Pending', 'Pending']
+  const next = ['Team', 'Ready', 'key cmd+q']
+  const args = compile({ ...request, replacements: [[initial.join('\r\n'), next.join('\n')]] })
+  assert.equal(args.plan.split('\n').length, 3)
+  const paragraphs = (lines, selected) => lines.map((s, i) =>
+    '- [' + i + '] AXTextArea ' + (selected ? 'selected ' : '') + 'valueWritable=true = "' + s +
+    '" selection=' + (selected ? '[0,' + s.length + '] selectedText="' + s + '"' : 'unavailable')).join('\n')
+  for (const scenario of ['changed', 'reordered', 'extra', 'partial', 'ignored', 'accepted']) {
+    const d = fixture(), call = d.call
+    const lines = scenario === 'changed' ? ['Team', 'Modified', 'Pending'] :
+      scenario === 'reordered' ? initial.toReversed() : scenario === 'extra' ? [...initial, 'Other'] : initial
+    d.tree = paragraphs(lines, false)
+    const inputs = []
+    d.call = async (method, params, signal) => {
+      if (method === 'pressKey') {
+        inputs.push(params.key)
+        if (params.key === 'a') d.tree = paragraphs(lines, scenario !== 'partial')
+      }
+      if (method === 'paste') {
+        assert.equal(params.text, next.join('\n'))
+        inputs.push('paste')
+        if (scenario !== 'ignored') d.tree = paragraphs(next, false)
+      }
+      return call(method, params, signal)
+    }
+    const result = run(args, d, new AbortController().signal)
+    if (scenario === 'accepted') {
+      assert.deepEqual((await result).paragraphs, next)
+      assert.deepEqual(inputs, ['a', 'paste', 's'])
+    } else if (scenario === 'ignored') {
+      assert.equal((await result).status, 'value-mismatch')
+      assert.deepEqual(inputs, ['a', 'paste'])
+    } else {
+      await assert.rejects(result, /exact selected|Select all/)
+      assert.deepEqual(inputs, ['a'])
+    }
+  }
+  for (const replacements of [[['A\nB', 'C\nD\nE']], [['A\nB', 'C']], [['A\nB', 'C\nD'], ['E', 'F']]]) {
+    assert.throws(() => compile({ ...request, replacements }))
+  }
+})

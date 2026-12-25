@@ -4,11 +4,11 @@
 
 最终一次 TLC 运行退出码为 0，报告 `Model checking completed. No error has been found.`。它穷举了本模型在下列有限常量下的完整可达状态图：**1 个初始状态、2,588,017 个生成状态、35,930 个不同状态、最大搜索深度 23、队列剩余 0**。这是对小参数模型全部可达状态的安全性检查，不是对无界实现的形式证明，也不检查活性。
 
-建模的源快照是工作区 `src/mission.js`（2026-12-26 02:14:34 +08 核对）：
+建模的源快照是工作区 `src/runtime/mission.js`（2026-12-26 02:14:34 +08 核对）：
 
 - `HEAD`：`65ec6fc41beff6c6fa366596aea505fd87db9b48`。
 - 工作区相对 `HEAD` 仅有 `finish()` 的 3 行未提交改动：进入 `completed` 或 `paused` 前，把 `uncertain` 中状态为 `inflight` 或 `acknowledged` 的条目降为 `uncertain`。
-- `src/mission.js` 长度 11,829 字节，SHA-256：`88A7F40A678610216421771E4D72F14B4F07D02E5E2B07F354E58E7FF00C56F1`。最终模型已包含这 3 行语义；如果之后源文件再变，应以新快照重新审阅并运行。
+- `src/runtime/mission.js` 长度 11,829 字节，SHA-256：`88A7F40A678610216421771E4D72F14B4F07D02E5E2B07F354E58E7FF00C56F1`。最终模型已包含这 3 行语义；如果之后源文件再变，应以新快照重新审阅并运行。
 
 本目录的产物：
 

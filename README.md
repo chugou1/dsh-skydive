@@ -1,11 +1,11 @@
-# <img src="icon.svg" alt="" width="30" height="30"> DSH Skydive
+# <img src="assets/icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**DeepSeek Harness 的电脑操作加速插件。** 当前版本 **0.8.2**，本次源码树自动测试 **201 / 201 通过**。
+**DeepSeek Harness 的电脑操作加速插件。** 当前版本 **0.9.0**，本次源码树自动测试 **203 / 203 通过**。
 
 > 这份 README 是给第一次接触 DSH 插件的人写的：能复制、能检查、出了错知道先看哪。
 > 你不需要会编程，只要会复制粘贴、按回车就行。
 
-[English](docs/README.en.md)　·　[安装细节](docs/installation.md)　·　[操作示例](docs/usage.md)　·　[流式光标](docs/token-flow.md)　·　[六款皮肤](docs/skins.md)　·　[Windows 实测](BENCHMARK.md)　·　[不变量与证明](docs/INVARIANTS.md)　·　[缺陷、反例与复验](BUGS.md)
+[English](./docs/README.en.md)　·　[文档导航](./docs/README.md)　·　[架构与目录地图](./ARCHITECTURE.md)　·　[安装细节](./docs/guides/installation.md)　·　[操作示例](./docs/guides/usage.md)　·　[流式光标](./docs/architecture/token-flow.md)　·　[六款皮肤](./docs/guides/skins.md)　·　[Windows 实测](./benchmarks/README.md)　·　[不变量与证明](./docs/architecture/INVARIANTS.md)　·　[缺陷、反例与复验](./docs/engineering/BUGS.md)
 
 ---
 
@@ -167,7 +167,7 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 
 ## 6. 六款随机皮肤：你会看到什么
 
-0.8.2 的流式光标内置六款原创尾迹皮肤：
+0.9.0 的流式光标内置六款原创尾迹皮肤：
 
 | 皮肤 ID | 显示名称 | 尾迹 |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 
 **皮肤不会改变系统鼠标，也不改变 `cua_flow` 的点击和吸附行为。**
 
-> 这六款是为项目新绘制的抽象图案，源 SVG 和嵌入图案采用 **CC BY 4.0**，可再分发与商用，须保留[署名和许可](assets/skins/ATTRIBUTION.md)。0.8.1 及更早版本的第三方同人图案已移除，不在这项许可内。详见[随机光标皮肤](docs/skins.md)。
+> 这六款是为项目新绘制的抽象图案，源 SVG 和嵌入图案采用 **CC BY 4.0**，可再分发与商用，须保留[署名和许可](./assets/skins/ATTRIBUTION.md)。0.8.1 及更早版本的第三方同人图案已移除，不在这项许可内。详见[随机光标皮肤](./docs/guides/skins.md)。
 
 ---
 
@@ -211,23 +211,24 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 - **只有在 AX 树完整、控件是已启用且带几何的可交互角色、坐标命中矩形时**，`click` / `hold` 才会吸附成元素 ID。只有标题栏的自绘应用、文本框、缺失几何或 `screenOnly` 都保留原始坐标；不要期待“截图 + AX 永远双保险”。
 - 预览也可能把窗口文字交给模型；输入被应用接受后不会自动回滚。继续前先看回执，不确定就重新观察。
 
-完整的参数和操作语法在[操作示例](docs/usage.md)和[参考](docs/reference.md)。
+完整的参数和操作语法在[操作示例](./docs/guides/usage.md)和[参考](./docs/reference/tools.md)。
 
 ---
 
-## 8. 版本里加了什么（0.4.0 → 0.8.2 一屏看完）
+## 8. 版本里加了什么（0.4.0 → 0.9.0 一屏看完）
 
+- **0.9.0**：源码按 planner / observation / runtime 分层，测试镜像源码，文档按用途归档，基准脚本与证据集中到 `benchmarks/`；工具行为不变，新增结构契约与完整目录地图。
 - **0.4.0**：Windows UI Automation 兼容；无审批的完整 `act` 走 `cua_run_code` 批处理快路径。
 - **0.5.0**：流式守拙光标、内置 `shouzhuo-cursor`、`task` 延迟验证、带条件的几何吸附。
 - **0.5.1**：AX 只有外壳时给明确提示；修正输入回执后缀；最小化窗口、PTC 重复提交等回归补齐。
 - **0.6.0**：PTC 取消与失败历史；带 `windowId` 的显式窗口激活；Windows `cmd` 快捷键白名单归一；区分 `acknowledged`（已确认派发）和 `unacknowledged attempts`（未确认尝试）。
 - **0.6.1**：流式光标只在屏幕操作工具调用期间显示——普通聊天、新会话、纯文件脚本都不显示。
 - **0.7.0**：六款随机守拙鼠标皮肤；每次出现随机，不连续重复，同一调用不换皮。
-- **0.8.0**：整合 PTC / Mission 的取消、版本隔离与回执修复，加入有界缓存和写时复制 Map，并把包与文档身份对齐到当前仓库。热路径微基准不等于端到端加速；发布边界见 [更新记录](CHANGELOG.md)。
+- **0.8.0**：整合 PTC / Mission 的取消、版本隔离与回执修复，加入有界缓存和写时复制 Map，并把包与文档身份对齐到当前仓库。热路径微基准不等于端到端加速；发布边界见 [更新记录](./CHANGELOG.md)。
 - **0.8.2**：移除六款来源受限的同人皮肤，替换为原创 SVG 尾迹并采用 CC BY 4.0；为 NOTICE 明确列出的独立新增源码与测试提供 MIT 许可，并写明上游派生范围和贡献者待确认事项。
 - **0.8.1**：文档修订；修正缓存说明、随包指南预览链接与发布记录，运行代码不变。
 
-更细的版本说明留在[更新记录](CHANGELOG.md)、[安装与排查](docs/installation.md)、[流式光标](docs/token-flow.md)、[随机皮肤](docs/skins.md)和 [Git 历史](https://github.com/chugou1/dsh-skydive/commits/main)。
+更细的版本说明留在[更新记录](./CHANGELOG.md)、[安装与排查](./docs/guides/installation.md)、[流式光标](./docs/architecture/token-flow.md)、[随机皮肤](./docs/guides/skins.md)和 [Git 历史](https://github.com/chugou1/dsh-skydive/commits/main)。
 
 ---
 
@@ -244,9 +245,9 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 
 0.4.0 普通 `act` 的**工具内部**中位耗时减少 **22.65%**（951.52 ms），读取从 6 次降到 3 次，派发仍是 5 次。它不是 100 倍，也没有把模型生成时间算进去。显式指定 `until` 时插件不能跳过逐步观察，没有测到节省。这些数字**只属于 0.4.0**；0.5.0 起没有新的真实耗时证据。
 
-2026-12-26 又加了一组**独立于点击流程的纯函数对照**：同一棵 1,200 行合成树，重复读取时 `summarize` 中位数 1,862,680 → 1,943 ns（中位耗时 −99.90%，样本最小值之比 1,321.23 倍）。最终版用惰性写时复制视图避免每次给 1,200 项建原生 Map；它只说明连续同树摘要的计算变快，每屏都是新树时本次仅快 3.71%、同日复跑方向还会翻转，不能声称稳定收益或稳定退化，也没有测到端到端点击或整轮对话的耗时。普通 Map 方法、隔离性与内部槽的兼容边界、缓存上界、安全字段绕过和复现见[快照摘要热路径](docs/hotpath-cache.md)，不能把最小值之比写成用户体感加速。
+2026-12-26 又加了一组**独立于点击流程的纯函数对照**：同一棵 1,200 行合成树，重复读取时 `summarize` 中位数 1,862,680 → 1,943 ns（中位耗时 −99.90%，样本最小值之比 1,321.23 倍）。最终版用惰性写时复制视图避免每次给 1,200 项建原生 Map；它只说明连续同树摘要的计算变快，每屏都是新树时本次仅快 3.71%、同日复跑方向还会翻转，不能声称稳定收益或稳定退化，也没有测到端到端点击或整轮对话的耗时。普通 Map 方法、隔离性与内部槽的兼容边界、缓存上界、安全字段绕过和复现见[快照摘要热路径](./benchmarks/hotpath-cache.md)，不能把最小值之比写成用户体感加速。
 
-0.5.0 的 `task` 合并读取在确定性模拟夹具上把读取从 5 次降到 3 次，派发仍是 4 次，保存结果一致。那只是读取次数，不是实机耗时。完整原始记录、口径和复现步骤在 [BENCHMARK.md](BENCHMARK.md)。
+0.5.0 的 `task` 合并读取在确定性模拟夹具上把读取从 5 次降到 3 次，派发仍是 4 次，保存结果一致。那只是读取次数，不是实机耗时。完整原始记录、口径和复现步骤在 [benchmarks/README.md](./benchmarks/README.md)。
 
 ---
 
@@ -259,10 +260,10 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 | 安装成功但会话里没有 `cua_flow` | 没启用、没重启、装错 Desktop/Web 配置、没新建会话 | 回插件页确认 SkyDive 已启用；完全退出重开；新建会话。命令行要注意 `--profile desktop` 和 `--profile web` 不混用 |
 | 它只给我计划，不真的点 | 默认就是预览 | 回它：**“确认，按这个计划用 `background` 模式执行。”** |
 | `sessionLocked: true` | 电脑锁屏了 | 解锁屏幕后再发一次 |
-| 返回 `ptc` | 当前预设不是标准预设 | 看[程序预设](docs/configuration.md#程序预设)或者用标准预设新建会话 |
+| 返回 `ptc` | 当前预设不是标准预设 | 看[程序预设](./docs/reference/configuration.md#程序预设)或者用标准预设新建会话 |
 | Windows 窗口读不到控件，或 `axEmpty: true` | 应用自绘界面，无障碍树只有外壳 | 明确让它用 `vision: true` / `screenOnly: true` 看截图，再按相对坐标点；此时不保证自动吸附 |
 | 新会话里没有守拙鼠标 | 设计如此：只在屏幕操作调用中出现 | 发一句真正会触发 `cua_flow` 的请求；`status` 的回包有时快到看不见 |
-| 普通回复时有旧光标一直不动 | 页面还是旧代码 / 旧版插件 | 完全退出并重开 DSH，或刷新页面；确认插件是 0.8.2 |
+| 普通回复时有旧光标一直不动 | 页面还是旧代码 / 旧版插件 | 完全退出并重开 DSH，或刷新页面；确认插件是 0.9.0 |
 | 守拙鼠标还是原来那款 | 同一次调用内不换皮；光靠自己随便说没用 | 结束当前调用，再发起一次新的屏幕操作调用；每次出现随机 |
 | 我的系统鼠标没变 | 设计如此 | 守拙鼠标只是跟随调用节奏的显示层，不改系统指针 |
 | Windows 应用点歪 / 没反应 | 它只暴露标题栏或坐标落在文本框 | 先 `observe` 看有没有 `AX*` 控件；没有就用截图坐标；文本框不自动吸附，确认时看 `trace` 里是否有 `snapped: true` |
@@ -270,7 +271,7 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 | 桌面锁了、被拒绝、权限不够 | 系统或 DSH 没给权限 | 先停手，解锁/授权后再观察；不要绕过拒绝 |
 | `npm test` 报错 | Node 版本不对，或没在仓库目录 | 先 `node -v` 确认 ≥22；在 `dsh-skydive` 目录运行 `npm test` |
 
-更多安装与排查见 [docs/installation.md](docs/installation.md)。
+更多安装与排查见 [docs/guides/installation.md](./docs/guides/installation.md)。
 
 ---
 
@@ -297,7 +298,7 @@ npm test
 npm pack
 ```
 
-测试使用模拟驱动：不会申请你的桌面权限，不会访问在线模型，不需要旧的 macOS 基准脚本。当前源码树的 `npm test` 为 **201 项全部通过**（文档链接/打包检查、客户端事件、皮肤随机与图片校验、几何吸附、`task` 合并读取、AX 外壳提示、PTC 保护、Mission 契约与属性测试、有界状态枚举和最小化窗口回归）。`npm test` 通过不代表完成真机验收；实际跑过的宿主探针、数字及其阻断记录在 [BENCHMARK.md](BENCHMARK.md) 与[缺陷、反例与复验](BUGS.md)。开发地图见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+测试使用模拟驱动：不会申请你的桌面权限，不会访问在线模型，不需要旧的 macOS 基准脚本。当前源码树的 `npm test` 为 **203 项全部通过**（文档链接/打包检查、客户端事件、皮肤随机与图片校验、几何吸附、`task` 合并读取、AX 外壳提示、PTC 保护、Mission 契约与属性测试、有界状态枚举、最小化窗口回归，以及分层依赖与目录守卫）。`npm test` 通过不代表完成真机验收；实际跑过的宿主探针、数字及其阻断记录在 [benchmarks/README.md](./benchmarks/README.md) 与[缺陷、反例与复验](./docs/engineering/BUGS.md)。开发地图见 [ARCHITECTURE.md](./ARCHITECTURE.md) 与 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 
 ---
 
@@ -307,4 +308,4 @@ npm pack
 - 流式光标反映最近约 1 秒的可见增量，不是计费 token 数，也不能证明服务端还在生成。
 - 截图定位 + AX 吸附依赖视图完整、provider 返回准确几何；只有标题栏的应用、文本框和无 AX 的画布不做自动吸附。**不要把“有截图也有 AX”说成普适的双保障**。物理毫米级精度也不是这个插件的承诺。
 - 语音面板只支持 macOS。
-- 本项目最初基于 [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0，后来由 [chugou1（原 qq123443）](https://github.com/chugou1/dsh-skydive) 维护。原项目受 ChatGPT 的 SkyDive 和 [Freefall](https://github.com/walidboulanouar/freefall) 启发；原声明继续适用：**上游 0.3.0 及其派生部分仅供研究与学习，不得用于任何商业用途**。只有在 [NOTICE.md](NOTICE.md) 明确列出的八个独立新增源码与测试文件采用根 [MIT](LICENSE)；六款原创 SVG 皮肤采用 [CC BY 4.0](assets/skins/ATTRIBUTION.md)；守拙技能及其演示 GIF 遵循其[目录内 MIT](skills/shouzhuo-cursor/LICENSE)。这些许可不会覆盖上游既有部分、其他文档或未确认贡献者的权利，完整范围与署名待确认项见 [NOTICE.md](NOTICE.md)。
+- 本项目最初基于 [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0，后来由 [chugou1（原 qq123443）](https://github.com/chugou1/dsh-skydive) 维护。原项目受 ChatGPT 的 SkyDive 和 [Freefall](https://github.com/walidboulanouar/freefall) 启发；原声明继续适用：**上游 0.3.0 及其派生部分仅供研究与学习，不得用于任何商业用途**。只有在 [NOTICE.md](./NOTICE.md) 明确列出的八个独立新增源码与测试文件采用根 [MIT](./LICENSE)；六款原创 SVG 皮肤采用 [CC BY 4.0](./assets/skins/ATTRIBUTION.md)；守拙技能及其演示 GIF 遵循其[目录内 MIT](./skills/shouzhuo-cursor/LICENSE)。这些许可不会覆盖上游既有部分、其他文档或未确认贡献者的权利，完整范围与署名待确认项见 [NOTICE.md](./NOTICE.md)。

@@ -172,4 +172,4 @@ export function drawAtPoint(ctx, point, camera, width, height) {
 
 若用 Y 向上的独立平面，Z 轴旋转弧度为 `-tiltDeg * Math.PI / 180`。
 
-需要连续转向时，见[路径工具](paths.md)。
+需要连续转向时，见[路径工具](./paths.md)。

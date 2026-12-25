@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
-import { metrics, report, validate } from '../run.js'
+import { metrics, report, validate } from '../runtime/run.js'
 import { buildPanel } from './build.js'
 
 export function validateVoice(args) {

@@ -3,7 +3,7 @@
 **Who reads this:** DSH agents using `cua_flow` on authorized applications.
 **What it is for:** choosing the right request shape, acting precisely, and telling "dispatched" apart from "done".
 
-> If you are a human who just wants to try it, start with [README](README.md) and [docs/usage.md](docs/usage.md), not this page.
+> If you are a human who just wants to try it, start with [README](./README.md) and [docs/guides/usage.md](./docs/guides/usage.md), not this page.
 
 ## 0. Start with the safe default
 
@@ -18,7 +18,7 @@ When you need to change something, choose:
 - `act` — a known short sequence of operations.
 - `task` — a label, value or next screen must be read; or the work spans multiple screens.
 
-Prefer `background`; it is less disruptive. Use `drive` or system input only with explicit permission. Read [docs/reference.md](docs/reference.md) when you hit an unfamiliar return value.
+Prefer `background`; it is less disruptive. Use `drive` or system input only with explicit permission. Read [docs/reference/tools.md](./docs/reference/tools.md) when you hit an unfamiliar return value.
 
 ## 1. Reading and `apply` (forms are the normal case)
 
@@ -72,8 +72,8 @@ Use one `act` for known steps. Include the button and an independent receipt in 
 
 | Symptom | Go read |
 | --- | --- |
-| What does this field/return code mean? | [docs/reference.md](docs/reference.md) |
-| First time using the tool | [docs/usage.md](docs/usage.md) |
-| Pointer motion, skins, precision click | [docs/token-flow.md](docs/token-flow.md), [docs/skins.md](docs/skins.md) |
-| Setup / upgrade | [docs/installation.md](docs/installation.md) |
-| Why can it claim these things? | [docs/INVARIANTS.md](docs/INVARIANTS.md) |
+| What does this field/return code mean? | [docs/reference/tools.md](./docs/reference/tools.md) |
+| First time using the tool | [docs/guides/usage.md](./docs/guides/usage.md) |
+| Pointer motion, skins, precision click | [docs/architecture/token-flow.md](./docs/architecture/token-flow.md), [docs/guides/skins.md](./docs/guides/skins.md) |
+| Setup / upgrade | [docs/guides/installation.md](./docs/guides/installation.md) |
+| Why can it claim these things? | [docs/architecture/INVARIANTS.md](./docs/architecture/INVARIANTS.md) |
