@@ -215,7 +215,7 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 
 ---
 
-## 8. 版本里加了什么（0.4.0 → 0.7.0 一屏看完）
+## 8. 版本里加了什么（0.4.0 → 0.8.0 一屏看完）
 
 - **0.4.0**：Windows UI Automation 兼容；无审批的完整 `act` 走 `cua_run_code` 批处理快路径。
 - **0.5.0**：流式守拙光标、内置 `shouzhuo-cursor`、`task` 延迟验证、带条件的几何吸附。
@@ -223,8 +223,9 @@ DSH Skydive 只负责“更稳更快地操作窗口”，**真正理解你话的
 - **0.6.0**：PTC 取消与失败历史；带 `windowId` 的显式窗口激活；Windows `cmd` 快捷键白名单归一；区分 `acknowledged`（已确认派发）和 `unacknowledged attempts`（未确认尝试）。
 - **0.6.1**：流式光标只在屏幕操作工具调用期间显示——普通聊天、新会话、纯文件脚本都不显示。
 - **0.7.0**：六款随机守拙鼠标皮肤；每次出现随机，不连续重复，同一调用不换皮。
+- **0.8.0**：整合 PTC / Mission 的取消、版本隔离与回执修复，加入有界缓存和写时复制 Map，并把包与文档身份对齐到当前仓库。热路径微基准不等于端到端加速；发布边界见 [更新记录](CHANGELOG.md)。
 
-更细的版本说明留在[安装与排查](docs/installation.md)、[流式光标](docs/token-flow.md)、[随机皮肤](docs/skins.md)和 [Git 历史](https://github.com/chugou1/dsh-skydive/commits/main)。
+更细的版本说明留在[更新记录](CHANGELOG.md)、[安装与排查](docs/installation.md)、[流式光标](docs/token-flow.md)、[随机皮肤](docs/skins.md)和 [Git 历史](https://github.com/chugou1/dsh-skydive/commits/main)。
 
 ---
 

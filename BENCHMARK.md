@@ -99,14 +99,14 @@
 ## 7. 我想自己复现，从哪开始
 
 1. 先装好 Node.js 22+ 并拿到仓库代码，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-2. 运行 `npm test` 看当前源码树的 196 个测试是否全绿；测试不申请桌面权限、不访问网络。
+2. 运行 `npm test` 看当前源码树的 199 个测试是否全绿；测试不申请桌面权限、不访问网络。
 3. Windows 的真实硬件/桌面采集需要本机 DSH CUA provider 与一个 WinForm 夹具。`docs/windows-harness.mjs` 是入口，数据在 `docs/windows-benchmark.json`。
 4. 只对确定性计数感兴趣：运行 `node docs/task-read-benchmark.mjs`，看 5→3 的读取次数表。
 5. 指标怎么算：看 `test/docs.test.js` 中对 12 条记录重新求中位数并比对的断言，避免只改文档表格却对不上原始数据。
 
-## 8. 当前 0.7.0 源码的隔离实机探针：只证到授权关
+## 8. 0.7.0 历史源码的隔离实机探针：只证到授权关
 
-2026-12-26 另外从全新隔离的 `DSH_HOME` 启动安装版 DSH，用 `link:` 装入当前工作树与一个只供测试的探针。探针不是模型，它经真实的 `ctx.tools.execute` 直接调用已注册工具；验收证据目录的 `realbench/runtime/probe-source/` 留档其源码，不进 npm 包，也不会随正常 profile 自动启用。
+2026-12-26 另外从全新隔离的 `DSH_HOME` 启动安装版 DSH，用 `link:` 装入当时的 0.7.0 工作树与一个只供测试的探针。这是冻结的历史记录，不是对后来提交或 0.8.0 的重测。探针不是模型，它经真实的 `ctx.tools.execute` 直接调用已注册工具；验收证据目录的 `realbench/runtime/probe-source/` 留档其源码，不进 npm 包，也不会随正常 profile 自动启用。
 
 - **证到：** 真 agent 的工具注册表含 `cua_flow`、`cua_run_code`，没有 raw `cua`；真实 `cua_run_code` 执行到 `cua.listApps()` 并返回安装版应用清单。自建无害 WinForms 目标的独立计数为 0。
 - **阻断：** 随后用精确应用 ID 访问 PowerShell，`cua_run_code` 约 62.36 秒、`cua_flow observe` 约 60.15 秒后均返回 `APP_ACCESS_TIMED_OUT`。未取得窗口/AX 树，未点击，计数仍为 0；所以**不能**说当前版本已通过真机点击或得到新的加速数字。探针不拦截或代答授权问题，授权必须由本人在可见会话完成。

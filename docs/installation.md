@@ -37,7 +37,7 @@
 7. **完全退出 DSH Desktop** 再打开——只关窗口不算完全退出。然后新建一个会话。
 
 > **为什么地址里是 `qq123443`，浏览器却打开 `chugou1`？**
-> 仓库账号改过名，旧地址会跳到新地址。`github:qq123443/dsh-skydive` 是已经发布的安装标识，必须原样使用；浏览器里的新地址是 <https://github.com/chugou1/dsh-skydive>。
+> 仓库账号改过名，旧地址会跳到新地址。`github:qq123443/dsh-skydive` 是现有兼容安装标识；存量锁文件尚未迁移验证，先保留原样。浏览器里的 canonical 地址是 <https://github.com/chugou1/dsh-skydive>。
 
 ### 方法 B：用命令行安装
 
@@ -64,7 +64,7 @@ dsh plugin --profile web add github:qq123443/dsh-skydive
 确认已装好 Node.js 22 或更高版本。依次执行：
 
 ```sh
-git clone https://github.com/qq123443/dsh-skydive.git
+git clone https://github.com/chugou1/dsh-skydive.git
 cd dsh-skydive
 npm test
 npm pack

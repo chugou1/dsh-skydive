@@ -8,7 +8,7 @@
 - **回执不夸大。** 只有 `dispatched: true` 才算传输层确认；完成、暂停、失败或取消时，未确认条目降为 `uncertain`，不声称输入被物理撤销，也不会自动重放。
 - **缓存复用不改语义。** UIA 归一化与 AX 摘要走有数量上限的 LRU，帧只缓存最近一帧；对外返回只读的写时复制 Map，安全字段不进入缓存。热路径微基准有单进程 p99 改善，但这不是端到端或跨进程性能保证。
 - **验证更完整。** 自动测试、确定性 Mission 属性测试、有界 BFS、TLA+ 模型检查与缓存微基准的适用边界分别记录在 [BUGS.md](BUGS.md)、[docs/INVARIANTS.md](docs/INVARIANTS.md) 和 [BENCHMARK.md](BENCHMARK.md)。它们不替代真实桌面验收，TLC 也不是无界形式证明。
-- **发布身份对齐。** npm 包的仓库、主页、问题和作者导航指向 `chugou1/dsh-skydive`；旧账号 `qq123443` 仅作为历史与兼容安装标识保留在说明中，不表示包已发布到 npm 或 GitHub Release。
+- **发布身份对齐。** 待发布包的 `package.json` 仓库、主页、问题和作者元数据指向 `chugou1/dsh-skydive`；旧账号 `qq123443` 仅作为历史与兼容安装标识保留在说明中，不表示包已发布到 npm。
 
 ## 0.7.0 及更早
 

@@ -215,7 +215,7 @@ Full parameter and syntax reference: [Examples](usage.md) and [Reference](refere
 
 ---
 
-## 8. What changed from 0.4.0 to 0.7.0
+## 8. What changed from 0.4.0 to 0.8.0
 
 - **0.4.0** — Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans.
 - **0.5.0** — token-flow Shouzhuo pointer, bundled `shouzhuo-cursor` skill, delayed `task` verification and conditional geometric snapping.
@@ -223,8 +223,9 @@ Full parameter and syntax reference: [Examples](usage.md) and [Reference](refere
 - **0.6.0** — PTC cancellation and terminal history; explicit-window activation with `windowId`; whitelisted Windows `cmd` shortcut normalization; separate `acknowledged` inputs and `unacknowledged attempts`.
 - **0.6.1** — the cursor appears only while a screen-operation tool call is active — not during chat, a new session or file-only scripts.
 - **0.7.0** — six random cursor skins on each appearance, no immediate repeat, one skin per call.
+- **0.8.0** — integrates the PTC / Mission cancellation, version-isolation and receipt fixes, bounded caches with copy-on-write Maps, and canonical repository metadata. Hot-path microbenchmarks are not an end-to-end speedup claim; see the [changelog](../CHANGELOG.md).
 
-More detail: [Installation](installation.md), [Token-flow cursor](token-flow.md), [Cursor skins](skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
+More detail: [Changelog](../CHANGELOG.md), [Installation](installation.md), [Token-flow cursor](token-flow.md), [Cursor skins](skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
 
 ---
 
