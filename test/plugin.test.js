@@ -5,7 +5,7 @@ import { apply } from '../src/plugin.js'
 import { inlineEligible } from '../src/inline.js'
 import { fixture, output, finish } from './fixture.js'
 
-function harness({ raw = false, planner, config } = {}) {
+function harness({ raw = false, planner, config, breakProgram } = {}) {
   const d = fixture(), listeners = {}, entries = new Map(), questions = [], requests = [], skills = []
   const programs = []
   const name = raw ? 'cua' : 'cua_run_code'
@@ -44,8 +44,9 @@ function harness({ raw = false, planner, config } = {}) {
         } else {
           const inspect = x => typeof x === 'string' ? logs.push(x + '\n') : content.push(x)
           programs.push(args.code)
-          await vm.runInNewContext('(async()=>{' + args.code + '})()', { tools: { cua }, inspect },
+          await vm.runInNewContext('(async()=>{' + args.code + '})()', { tools: { cua }, inspect, setTimeout },
             { importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER })
+          if (breakProgram?.(args, d)) throw new Error('program bridge transport exploded')
           value = { logs }
         }
         return { results: [{ result: { value, content, isError: false } }], additionalContexts: [] }
@@ -107,6 +108,51 @@ for (const raw of [false, true]) {
     assert.ok(!JSON.stringify(h).includes('tools.cua'))
   })
 }
+
+test('program bridge failure after inline input warns instead of reporting zero', async () => {
+  const h = harness({ breakProgram: request => request.code.includes('inline.js') })
+  h.d.tree = '- [1] AXTextField valueWritable=true "Title" = "Old"\n- [2] AXButton "Save"'
+  await assert.rejects(h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background',
+    plan: 'fill Title = Gold' }), error => {
+    assert.match(error.message, /unacknowledged attempt may still have been delivered/)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 0)
+    return true
+  })
+  assert.equal(h.d.calls.filter(call => call.method === 'setValue').length, 1)
+})
+
+test('program bridge failure after a single invoke warns and does not replay', async () => {
+  const h = harness({ breakProgram: request => request.code.includes('single.js') })
+  await h.call({ op: 'observe', app: 'Fixture' })
+  await assert.rejects(h.call({ op: 'act', app: 'Fixture', windowId: 'main', mode: 'background',
+    plan: 'invoke 1' }), error => {
+    assert.match(error.message, /unacknowledged attempt may still have been delivered/)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 0)
+    return true
+  })
+  assert.equal(h.d.calls.filter(call => call.method === 'invoke').length, 1)
+})
+
+test('program transport counts transient accessibility read retries', async () => {
+  const h = harness()
+  const forward = h.d.call
+  let reads = 0
+  let actual = 0
+  h.d.call = async (method, params, signal) => {
+    actual++
+    if (method === 'getState') {
+      reads++
+      if (reads === 1) throw new Error('NATIVE_ERROR: transient AX read')
+    }
+    return forward(method, params, signal)
+  }
+  const result = await h.call({ op: 'observe', app: 'Fixture' })
+  assert.equal(reads, 2)
+  assert.equal(actual, 5)
+  assert.equal(result.metrics.calls, actual)
+})
 
 test('stream uses active DSH route and independent confirmation, scoped to one agent', async () => {
   const h = harness({ planner: async function* () { yield output('find Increment\n'); yield finish } })
@@ -255,6 +301,49 @@ test('same-turn replays through a different verb stop at the post-action frame',
   assert.equal((await h.call(args)).status, 'dispatched')
   assert.equal(h.d.calls.filter(c => c.method === 'invoke').length, 3)
 })
+
+test('an editable search field echo is not proof that Enter submitted the query', async () => {
+  const h = harness()
+  h.d.tree = 'AX scope=window\n- [1] AXSearchField focused valueWritable=true = "old"\n- [2] AXButton "Go"'
+  const forward = h.d.call
+  h.d.call = async (method, params, signal) => {
+    const response = await forward(method, params, signal)
+    if (method === 'typeText') h.d.tree = h.d.tree.replace('"old"', '"' + params.text + '"')
+    return response
+  }
+  const result = await h.call({ op: 'act', mode: 'background', app: 'Fixture',
+    plan: 'type hello\nkey enter', until: 'hello', timeoutMs: 20 })
+  assert.equal(result.status, 'unverified')
+  assert.equal(result.metrics.dispatched, 2)
+  assert.ok(h.d.calls.some(call => call.method === 'typeText'))
+  assert.ok(h.d.calls.some(call => call.method === 'pressKey'))
+})
+
+for (const raw of [false, true]) {
+  test((raw ? 'raw' : 'program') + ' transport blocks replay after acknowledgement and failed readback', async () => {
+    const h = harness({ raw })
+    const forward = h.d.call
+    let readbackFails = false
+    let invocations = 0
+    h.d.call = async (method, params, signal) => {
+      const response = await forward(method, params, signal)
+      if (method === 'invoke') { invocations++; if (invocations === 1) readbackFails = true }
+      if (method === 'getState' && readbackFails) throw new Error('transport failed during readback')
+      return response
+    }
+    const args = { op: 'act', mode: 'background', app: 'Fixture', windowId: 'main', plan: 'invoke 1' }
+    await assert.rejects(h.call(args), /readback/)
+    assert.equal(invocations, 1)
+    readbackFails = false
+    const blocked = await h.call(args)
+    assert.equal(blocked.status, 'repeat-blocked')
+    assert.equal(blocked.metrics.dispatched, 0)
+    assert.equal(invocations, 1)
+    const fresh = await h.call({ ...args, frame: blocked.frame })
+    assert.equal(fresh.status, 'dispatched')
+    assert.equal(invocations, 2)
+  })
+}
 
 test('voice is opt-in per instance and a model cannot prefill text or choose system input', async () => {
   const enabled = harness({ config: { voice: true } })

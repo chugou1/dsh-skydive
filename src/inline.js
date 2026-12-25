@@ -61,6 +61,6 @@ export async function inline({ args, retained, guard }, cua) {
     if (error === review && !stats.dispatched) {
       return { review: true, frame: observed ? summarize(observed).frame : undefined, stats }
     }
-    return { error: error.message, stats }
+    return { error: error.message, stats, guard }
   }
 }

@@ -108,6 +108,8 @@ async function* planSteps(driver, request, signal, stats) {
 export async function run(args, driver, signal, stats = metrics()) {
   const start = now()
   const trace = []
+  const mission = driver.mission
+  const missionVersion = mission?.version
   const call = async (method, params = {}) => {
     signal.throwIfAborted()
     stats.calls++
@@ -117,14 +119,26 @@ export async function run(args, driver, signal, stats = metrics()) {
   }
   const approve = async detail => {
     const before = now()
-    const ok = await driver.approve(detail, signal)
+    const version = missionVersion
+    if (mission) mission.requestApproval(version, detail)
+    const ok = await driver.approve(mission ? mission.review(detail) : detail, signal)
     stats.approvalMs += now() - before
     signal.throwIfAborted()
     if (!ok) throw new Error('Approval denied or unavailable')
+    if (mission) mission.grant(version, detail)
   }
   const finish = result => {
     stats.totalMs = now() - start
-    return { ...result, trace, metrics: report(stats) }
+    if (mission && mission.version !== missionVersion) {
+      const error = new Error('The task goal has changed; discard this old result')
+      error.code = 'MISSION_STALE'
+      throw error
+    }
+    if (mission?.status === 'active') mission.finish(result.status, {
+      frame: result.frame, kind: mission.kind === 'task' ? 'task-goal' : 'operation-goal',
+    })
+    return { ...result, trace, metrics: report(stats),
+      ...(mission?.kind === 'task' && { mission: mission.snapshot() }) }
   }
   validate(args)
   const target = driver.connect ? await driver.connect(args, signal, stats) : await connect(args, call)
@@ -133,6 +147,7 @@ export async function run(args, driver, signal, stats = metrics()) {
   if (args.op === 'apps') return finish({ apps: target.apps })
   if (target.windows) return finish({ windows: target.windows, status: args.op === 'windows' ? 'listed' : 'select-window' })
   const { windowId } = target
+  mission?.bind(target)
   const surface = new Surface(call, target, signal, stats, args)
   // An explicit windowId is a selection, not proof that the target is still
   // in front. CUA's raw activate request has no windowId field: use the
@@ -187,8 +202,13 @@ export async function run(args, driver, signal, stats = metrics()) {
     .update(JSON.stringify([target.appHandle, windowId, text])).digest('hex')
   const result = (status, prior) => {
     const observed = readback(surface.view, prior)
+    if (mission && stats.dispatched && !['value-mismatch', 'stale', 'unverified',
+      'expectation-failed', 'reobserve', 'repeat-blocked'].includes(status)) {
+      mission.confirm(missionVersion, { frame: surface.view.frame, status })
+    }
     if (driver.guard && stats.dispatched && !surface.dirty && status !== 'repeat-blocked') {
       driver.guard.key = lastButton ? buttonKey(surface.view.frame, lastButton) : null
+      driver.guard.pending = undefined
       if (observed.saveReadback === 'unchanged-after-shortcut' && args.mode === 'background') {
         driver.guard.key = saveKey(savedText)
       }
@@ -222,7 +242,7 @@ export async function run(args, driver, signal, stats = metrics()) {
   // A value just pasted or filled is not evidence that a later save took place.
   // Intermediate success must be visible outside editable controls.
   const confirmed = view => args.until && contains(view.tree, args.until) &&
-    view.tree.split('\n').some(row => !/\bAX(?:TextField|TextArea|ComboBox)\b/.test(row) && contains(row, args.until))
+    view.tree.split('\n').some(row => !/\bAX(?:TextField|TextArea|ComboBox|SearchField)\b/.test(row) && contains(row, args.until))
   const submission = Boolean(form) || submits(steps)
   // A planner task may mention a label that is already visible; let the planner
   // confirm the goal instead of treating that label as proof of completion.
@@ -274,6 +294,7 @@ export async function run(args, driver, signal, stats = metrics()) {
       const checks = deferred.splice(0)
       const view = await surface.read()
       if (checks.some(verify => !verify(view))) return result('value-mismatch')
+      mission?.confirm(missionVersion, { frame: view.frame, status: 'field-echo' })
       if (confirmed(view)) return result('matched')
     }
     const canDefer = (step, view) => {
@@ -390,15 +411,21 @@ export async function run(args, driver, signal, stats = metrics()) {
         continue
       }
       const button = item?.role === 'Button' && ['click', 'invoke'].includes(action.op.method)
-      if (button && !args.frame && driver.guard?.key === buttonKey(surface.view.frame, item.name)) {
+      const pending = driver.guard?.pending
+      const samePendingTarget = pending?.appHandle === target.appHandle && pending?.windowId === windowId
+      if (button && !args.frame && (driver.guard?.key === buttonKey(surface.view.frame, item.name) ||
+          (samePendingTarget && pending.kind === 'button' && pending.name === item.name))) {
         return result('repeat-blocked')
       }
       const save = action.op.method === 'pressKey' && step.key === 's' &&
         step.mods.length === 1 && step.mods[0] === 'command'
+      const savePendingKey = save ? saveKey(visibleParagraphs(surface.view)?.join('\n')) : undefined
       if (save && mode === 'background' && !stats.dispatched && !args.frame && !args.query &&
-          !surface.view.secureFocus && driver.guard?.key?.startsWith('save:')) {
+          !surface.view.secureFocus && (driver.guard?.key?.startsWith('save:') ||
+          (samePendingTarget && pending.kind === 'save'))) {
         const paragraphs = visibleParagraphs(surface.view)
-        if (paragraphs && driver.guard.key === saveKey(paragraphs.join('\n'))) {
+        if (paragraphs && (driver.guard.key === saveKey(paragraphs.join('\n')) ||
+            (samePendingTarget && pending.kind === 'save' && pending.key === saveKey(paragraphs.join('\n'))))) {
           return { ...result('repeat-blocked'), saveReadback: 'repeat-blocked' }
         }
       }
@@ -411,6 +438,7 @@ export async function run(args, driver, signal, stats = metrics()) {
       const sent = now()
       stats.firstInputMs ??= sent - start
       const { method, params } = action.op
+      mission?.setApprovalRequirement(Boolean(action.approval || edit))
       const verify = edit?.verify ?? ((named || !steps || step.op === 'set') &&
         params.elementId && postcondition(step, surface.view, params.elementId))
       independent &&= !edit && !!verify
@@ -424,6 +452,17 @@ export async function run(args, driver, signal, stats = metrics()) {
       }
       stats.inputMs += now() - sent
       if (response?.dispatched !== true) throw new Error('Input was not dispatched')
+      if (driver.guard) {
+        // From acknowledgement until a real readback result, a retry cannot
+        // tell whether the button/save landed. Persist intent, not success;
+        // only result() may replace it with a post-action digest.
+        if (button) driver.guard.pending = {
+          kind: 'button', appHandle: target.appHandle, windowId, name: item.name,
+        }
+        else if (save) driver.guard.pending = {
+          kind: 'save', appHandle: target.appHandle, windowId, key: savePendingKey,
+        }
+      }
       if (save && !args.query && !surface.view.secureFocus) {
         savedText = visibleParagraphs(surface.view)?.join('\n')
       } else savedText = undefined
@@ -437,6 +476,7 @@ export async function run(args, driver, signal, stats = metrics()) {
         const matches = view => dialogClosed(view, closing.name, closing.receipt, dialog.menu)
         if (!await surface.poll({ matches, timeout })) return result('unverified')
         completed.push(dialog)
+        mission?.confirm(missionVersion, { frame: surface.view.frame, status: 'dialog-receipt' })
         checked = true
         continue
       }
@@ -448,6 +488,7 @@ export async function run(args, driver, signal, stats = metrics()) {
         }
         const next = await surface.read()
         if (verify && !verify(next)) return result('value-mismatch')
+        if (verify) mission?.confirm(missionVersion, { frame: next.frame, status: 'field-echo' })
         if (confirmed(next)) return result('matched')
       }
     }

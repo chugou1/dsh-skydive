@@ -141,3 +141,43 @@ test('PTC records failed and externally cancelled operations once in terminal hi
   assert.deepEqual(runs.map(run => run.status), ['failed', 'cancelled', 'succeeded'])
   assert.equal(runs[2].resultStatus, 'observed')
 })
+
+test('stop releases a PTC approval wait and a late Allow cannot dispatch', async () => {
+  const d = fixture()
+  let resolveQuestion
+  let asked
+  const questionShown = new Promise(resolve => { asked = resolve })
+  const flow = connectFlow(() => ({
+    cua: ({ method, params }) => d.call(method, params, new AbortController().signal),
+    ask_user_question: async ({ questions: [q] }) => {
+      asked()
+      return new Promise(resolve => { resolveQuestion = () => resolve({ answers: [{ id: q.id, selected: ['Allow once'] }] }) })
+    },
+  }))
+  const pending = flow({ op: 'act', app: 'Fixture', mode: 'background', plan: 'key enter' })
+  await questionShown
+  assert.deepEqual(await flow({ op: 'stop' }), { stopping: true })
+  await assert.rejects(pending, /stopped|cancel/i)
+  assert.deepEqual((await flow({ op: 'history' })).runs.map(run => run.status), ['cancelled'])
+  assert.equal((await flow({ op: 'observe', app: 'Fixture' })).status, 'observed')
+  resolveQuestion()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.ok(!d.calls.some(call => ['typeText', 'pressKey', 'paste', 'setValue'].includes(call.method)))
+})
+
+test('PTC preserves possible-input guidance when the transport loses an acknowledgement', async () => {
+  const d = fixture()
+  d.tree = '- [1] AXTextField valueWritable=true "Name" = "Old"\n- [2] AXButton "Save"'
+  const flow = connectFlow(() => ({ cua: async ({ method, params }) => {
+    const result = await d.call(method, params, new AbortController().signal)
+    if (method === 'setValue') throw new Error('bridge lost the response')
+    return result
+  } }))
+  await assert.rejects(flow({ op: 'act', app: 'Fixture', mode: 'background', plan: 'fill Name = Gold' }), error => {
+    assert.match(error.message, /unacknowledged attempt may still have been delivered/)
+    assert.equal(error.attempted, 1)
+    assert.equal(error.dispatched, 0)
+    return true
+  })
+  assert.equal(d.calls.filter(call => call.method === 'setValue').length, 1)
+})

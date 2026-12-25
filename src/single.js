@@ -60,6 +60,6 @@ export async function single({ args, retained, prior, guard }, cua) {
       // Only a pre-input approval can return to the host for another observation.
       return { review: true, frame: observed ? summarize(observed).frame : prior?.meta.frame, stats }
     }
-    return { error: error.message, stats }
+    return { error: error.message, stats, guard }
   }
 }

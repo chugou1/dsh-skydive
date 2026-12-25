@@ -31,8 +31,10 @@ export async function connect(request, call) {
   const target = { appHandle, windowId: selected, caps }
   if (request.read) {
     const start = Date.now()
+    let attempts = 0
     for (let attempt = 0; ; attempt++) {
       try {
+        attempts++
         target.first = await call('getState', { appHandle, windowId: selected, ...request.read })
         break
       } catch (error) {
@@ -41,6 +43,7 @@ export async function connect(request, call) {
       }
     }
     target.readMs = Date.now() - start
+    target.readAttempts = attempts
   }
   return target
 }

@@ -6,6 +6,7 @@ import { createDriver } from './dsh.js'
 import { inputGuidance, metrics, report, validate } from './run.js'
 import { checkRename, parseTable, renameIndex, tableSchema } from './table.js'
 import { dialogHint } from './dialog.js'
+import { Mission } from './mission.js'
 
 export const name = 'dsh-skydive'
 export const inject = ['tools', 'agents']
@@ -121,9 +122,14 @@ export function apply(ctx, config = {}) {
   })
   const history = new WeakMap()
   const shutdown = new AbortController()
-  const cancel = agent => active.get(agent)?.controller.abort(new Error('Computer use stopped'))
+  const cancel = agent => {
+    const entry = active.get(agent)
+    entry?.mission?.cancel()
+    entry?.controller.abort(new Error('Computer use stopped'))
+  }
   ctx.on('agent/disposed', ({ agent }) => cancel(agent))
   ctx.effect(() => async () => {
+    for (const agent of [...active.keys()]) cancel(agent)
     shutdown.abort()
     await Promise.allSettled([...active.values()].map(v => v.promise))
   }, 'cua-flow.shutdown')
@@ -176,12 +182,15 @@ export function apply(ctx, config = {}) {
       const stats = metrics()
       const started = performance.now()
       const entry = { controller }
+      const mission = panel ? undefined : new Mission(args.op === 'task' ? args.goal : args.op,
+        { kind: args.op === 'task' ? 'task' : 'operation' })
+      entry.mission = mission
       active.set(agent, entry)
       let status = 'failed'
       try {
         const retained = handles.get(agent) ?? new Map()
         handles.set(agent, retained)
-        const driver = createDriver(ctx, exec, route, retained)
+        const driver = createDriver(ctx, exec, route, retained, mission)
         if (exec.toolStep) {
           driver.guard = guards.get(agent) ?? { key: null }
           guards.set(agent, driver.guard)
@@ -192,6 +201,9 @@ export function apply(ctx, config = {}) {
           ? import('./voice/session.js').then(mod => mod.voiceSession(args, driver, signal, stats))
           : driver.execute(args, signal, stats)
         const result = await entry.promise
+        if (mission?.status === 'active') mission.finish(result.status, {
+          frame: result.frame, kind: mission.kind === 'task' ? 'task-goal' : 'operation-goal',
+        })
         status = result.status ?? 'ok'
         if (exec.toolStep && args.op === 'observe' && (result.table || result.columns)) {
           const index = renameIndex(result.table ?? parseTable(result.paragraphs))
@@ -211,6 +223,7 @@ export function apply(ctx, config = {}) {
         }
         return result
       } catch (error) {
+        mission?.fail(error, { aborted: signal.aborted })
         snapshots.get(agent)?.clear()
         if (signal.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION|SESSION_LOCKED/.test(error.message)) handles.delete(agent)
         if (signal.aborted) throw signal.reason

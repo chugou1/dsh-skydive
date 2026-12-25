@@ -1,6 +1,7 @@
 // For DSH program presets. Always resolve bindings from the active run_code call.
 import { connect } from './connection.js'
-import { metrics, report, run, validate } from './run.js'
+import { Mission } from './mission.js'
+import { inputGuidance, metrics, report, run, validate } from './run.js'
 import { compile } from './workflow.js'
 import { Snapshot } from './snapshot.js'
 import { checkRename, parseTable, renameIndex } from './table.js'
@@ -16,7 +17,16 @@ export function connectFlow(getTools, plan) {
     transport: 'ptc', snapshot, guard,
     async call(method, params, signal) {
       signal.throwIfAborted()
-      const result = await getTools().cua({ method, params })
+      const mission = driver.mission
+      const token = mission?.before(method, params)
+      let result
+      try {
+        result = await getTools().cua({ method, params })
+      } catch (error) {
+        mission?.after(token, undefined, error)
+        throw error
+      }
+      mission?.after(token, result)
       signal.throwIfAborted()
       return result
     },
@@ -31,9 +41,26 @@ export function connectFlow(getTools, plan) {
     async approve(detail, signal) {
       const ask = getTools().ask_user_question
       if (!ask) return false
-      const { answers } = await ask({ questions: [{ id: 'flow-review',
+      // The host question API has no cancellation verb. Detach the wait on
+      // abort so stop releases the single-flight slot immediately; a late
+      // answer is consumed only by this aborted call and can never dispatch.
+      const question = Promise.resolve().then(() => ask({ questions: [{ id: 'flow-review',
         question: 'Allow this desktop operation once? ' + JSON.stringify(detail),
-        options: [{ label: 'Deny' }, { label: 'Allow once' }] }] })
+        options: [{ label: 'Deny' }, { label: 'Allow once' }] }] }))
+      question.catch(() => {})
+      let release
+      const stopped = new Promise((_, reject) => {
+        const abort = () => reject(signal.reason ?? Object.assign(new Error('Computer use stopped'), { name: 'AbortError' }))
+        if (signal.aborted) return abort()
+        signal.addEventListener('abort', abort, { once: true })
+        release = () => signal.removeEventListener('abort', abort)
+      })
+      let answers
+      try {
+        ({ answers } = await Promise.race([question, stopped]))
+      } finally {
+        release?.()
+      }
       signal.throwIfAborted()
       const row = answers?.find(r => r.id === 'flow-review')
       return !row?.custom?.trim() && row?.selected?.length === 1 && row.selected[0] === 'Allow once'
@@ -42,35 +69,65 @@ export function connectFlow(getTools, plan) {
   }
   async function flow(input, options) {
     const request = input
-    const args = compile(request)
+    let args = compile(request)
     validate(args)
     checkRename(renames, request)
     if (args.op === 'history') return { runs: structuredClone(history) }
     if (args.op === 'stop') {
-      current?.abort()
-      return { stopping: !!current }
+      if (!current) return { stopping: false }
+      current.mission?.cancel()
+      current.controller.abort(Object.assign(new Error('Computer use stopped'), { code: 'MISSION_TERMINAL' }))
+      return { stopping: true }
     }
     if (current) throw new Error('Another operation is running')
     const external = options instanceof AbortSignal ? options : options?.signal
     if (external !== undefined && !(external instanceof AbortSignal)) throw new TypeError('flow signal must be an AbortSignal')
-    current = new AbortController()
+    current = { controller: new AbortController() }
     const stats = metrics()
     const started = performance.now()
     let terminal = 'failed'
     let resultStatus
     let failure
     let runSignal
+    let mission
     try {
-      runSignal = AbortSignal.any([current.signal, ...(external ? [external] : []), AbortSignal.timeout(120000)])
-      const result = await run(args, driver, runSignal, stats)
+      mission = new Mission(args.op === 'task' ? args.goal : args.op,
+        { kind: args.op === 'task' ? 'task' : 'operation' })
+      current.mission = mission
+      driver.mission = mission
+      let result
+      // A steering instruction invalidates the old goal before aborting its
+      // runner. Only the task operation is re-planned. The new attempt gets
+      // the retained ledger and fresh observations, never the old action plan,
+      // old success literal, old frame, or cached screenshot.
+      for (;;) {
+        current.controller = new AbortController()
+        runSignal = AbortSignal.any([current.controller.signal, ...(external ? [external] : []), AbortSignal.timeout(120000)])
+        try {
+          result = await run({ ...args, ...(mission.kind === 'task' && { goal: mission.goal }) },
+            driver, runSignal, stats)
+          break
+        } catch (error) {
+          if (mission.status !== 'active' || error.code !== 'MISSION_STALE') throw error
+          args = { ...args, goal: mission.goal, frame: undefined, reuseMs: undefined, until: undefined, query: undefined }
+        }
+      }
       if (args.op === 'observe' && (result.table || result.columns)) {
         renames = renameIndex(result.table ?? parseTable(result.paragraphs))
       }
+      stats.totalMs = performance.now() - started
+      result = { ...result, metrics: report(stats) }
       terminal = 'succeeded'
       resultStatus = result.status ?? 'ok'
       return result
     } catch (error) {
+      if (stats.attempted && !runSignal?.aborted) {
+        const cause = error
+        error = new Error(`${cause.message}${inputGuidance(stats)}`, { cause })
+        Object.assign(error, { code: cause.code, attempted: stats.attempted, dispatched: stats.dispatched })
+      }
       failure = error
+      if (mission?.status === 'active') mission.fail(error, { aborted: !!runSignal?.aborted })
       terminal = runSignal?.aborted ? 'cancelled' : 'failed'
       stats.totalMs = performance.now() - started
       snapshot.clear()
@@ -86,8 +143,38 @@ export function connectFlow(getTools, plan) {
       } catch (historyError) {
         if (!failure) throw historyError
       }
+      driver.mission = undefined
       current = undefined
     }
+  }
+
+  // The instruction is a whole new objective for the same bound target. It
+  // takes effect at the next safe planning boundary; an input already handed
+  // to the transport is never replayed under the new version.
+  flow.steer = function (goal) {
+    const entry = current
+    if (!entry?.mission || entry.mission.status !== 'active') {
+      const error = new Error('No active task to steer; late instruction ignored')
+      error.code = 'MISSION_TERMINAL'
+      throw error
+    }
+    if (entry.mission.kind !== 'task') {
+      const error = new Error('Only an active task can be steered')
+      error.code = 'MISSION_NOT_STEERABLE'
+      throw error
+    }
+    const mission = entry.mission.steer(goal)
+    const error = Object.assign(new Error('Superseded by a new task goal'), { code: 'MISSION_STALE' })
+    entry.controller.abort(error)
+    return { steering: true, mission }
+  }
+
+  flow.stop = function () {
+    const entry = current
+    if (!entry) return { stopping: false }
+    entry.mission?.cancel()
+    entry.controller.abort(Object.assign(new Error('Computer use stopped'), { code: 'MISSION_TERMINAL' }))
+    return { stopping: true, mission: entry.mission?.snapshot() }
   }
 
   // The consumer controls the pace. No queue, polling worker or retained
