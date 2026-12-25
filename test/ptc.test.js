@@ -181,3 +181,160 @@ test('PTC preserves possible-input guidance when the transport loses an acknowle
   })
   assert.equal(d.calls.filter(call => call.method === 'setValue').length, 1)
 })
+
+test('stop releases a pending host read, admits the next flow, and ignores its late reply', async () => {
+  const d = fixture()
+  let entered, release
+  const started = new Promise(resolve => { entered = resolve })
+  const gate = new Promise(resolve => { release = resolve })
+  let pending = true
+  let hostCalls = 0
+  const flow = connectFlow(() => ({ cua: async ({ method, params }) => {
+    hostCalls++
+    if (method === 'getState' && pending) {
+      pending = false
+      entered()
+      await gate
+      return { dispatched: true }
+    }
+    return d.call(method, params, new AbortController().signal)
+  } }))
+  const first = flow({ op: 'observe', app: 'Fixture', windowId: 'main' })
+  const rejected = assert.rejects(first, error => error.code === 'MISSION_TERMINAL')
+  await started
+  assert.equal((await flow.stop()).stopping, true)
+  // No mock promise has been released: the next operation must already enter.
+  assert.equal((await flow({ op: 'observe', app: 'Fixture' })).status, 'observed')
+  await rejected
+  const calls = hostCalls
+  const fixtureCalls = d.calls.length
+  release()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(hostCalls, calls)
+  assert.equal(d.calls.length, fixtureCalls)
+  assert.deepEqual((await flow({ op: 'history' })).runs.map(run => run.status), ['cancelled', 'succeeded'])
+})
+
+test('stop during a pending host write retains it as uncertain and never replays it', async () => {
+  const d = fixture()
+  let entered, release
+  const started = new Promise(resolve => { entered = resolve })
+  const gate = new Promise(resolve => { release = resolve })
+  let pending = true
+  let hostCalls = 0
+  const flow = connectFlow(() => ({
+    cua: async ({ method, params }) => {
+      hostCalls++
+      if (method === 'invoke' && pending) {
+        pending = false
+        entered()
+        await gate
+        return { dispatched: true }
+      }
+      return d.call(method, params, new AbortController().signal)
+    },
+    ask_user_question: async ({ questions: [q] }) => ({ answers: [{ id: q.id, selected: ['Allow once'] }] }),
+  }))
+  const first = flow({ op: 'act', app: 'Fixture', mode: 'background', plan: 'invoke 1' })
+  const rejected = assert.rejects(first, error => error.code === 'MISSION_TERMINAL')
+  await started
+  const stopped = await flow.stop()
+  assert.equal(stopped.stopping, true)
+  assert.deepEqual(stopped.mission.ledger.uncertain.map(entry => [entry.method, entry.status]),
+    [['invoke', 'uncertain']])
+  assert.deepEqual(stopped.mission.ledger.confirmed, [])
+  await rejected
+  assert.equal((await flow({ op: 'observe', app: 'Fixture' })).status, 'observed')
+  const calls = hostCalls
+  release()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(hostCalls, calls)
+  assert.equal(d.calls.filter(call => call.method === 'invoke').length, 0)
+  assert.deepEqual((await flow({ op: 'history' })).runs.map(run => run.status), ['cancelled', 'succeeded'])
+})
+
+test('a late provider rejection after steer belongs to the old goal and the new goal re-plans', async () => {
+  const d = fixture()
+  let entered, rejectOld
+  const started = new Promise(resolve => { entered = resolve })
+  const gate = new Promise((_, reject) => { rejectOld = reject })
+  gate.catch(() => {})
+  let pending = true
+  let reads = 0
+  const goals = []
+  const flow = connectFlow(() => ({ cua: async ({ method, params }) => {
+    if (method === 'getState') reads++
+    if (method === 'getState' && pending) {
+      pending = false
+      entered()
+      await gate
+    }
+    return d.call(method, params, new AbortController().signal)
+  } }), async function* (request) {
+    goals.push(request.goal)
+    yield output('find Increment\n')
+    yield finish
+  })
+  const task = flow({ op: 'task', app: 'Fixture', windowId: 'main', goal: 'old goal', mode: 'preview' })
+  await started
+  const steered = flow.steer('new goal')
+  assert.equal(steered.mission.version, 2)
+  assert.equal(steered.mission.status, 'active')
+  rejectOld(Object.assign(new Error('late provider read failure'), { code: 'NATIVE_READ' }))
+  assert.equal((await task).status, 'preview')
+  assert.deepEqual(goals, ['new goal'])
+  assert.equal(reads, 2)
+  assert.equal(d.calls.filter(call => call.method === 'getState').length, 1)
+  assert.deepEqual((await flow({ op: 'history' })).runs.map(run => run.status), ['succeeded'])
+})
+
+test('a rejected old-version write stays uncertain after steer and is not replayed under the new goal', async () => {
+  const d = fixture()
+  let entered, rejectOld, reachedPlan
+  const started = new Promise(resolve => { entered = resolve })
+  const planning = new Promise(resolve => { reachedPlan = resolve })
+  const gate = new Promise((_, reject) => { rejectOld = reject })
+  gate.catch(() => {})
+  let releasePlan
+  const planGate = new Promise(resolve => { releasePlan = resolve })
+  let pending = true
+  let hostWrites = 0
+  const flow = connectFlow(() => ({
+    cua: async ({ method, params }) => {
+      if (method === 'invoke') hostWrites++
+      if (method === 'invoke' && pending) {
+        pending = false
+        entered()
+        await gate
+      }
+      return d.call(method, params, new AbortController().signal)
+    },
+    ask_user_question: async ({ questions: [q] }) => ({ answers: [{ id: q.id, selected: ['Allow once'] }] }),
+  }), async function* (request) {
+    if (request.goal === 'old goal') {
+      yield output('invoke 1\n')
+      yield finish
+      return
+    }
+    reachedPlan()
+    await planGate
+    yield output('find Increment\n')
+    yield finish
+  })
+  const task = flow({ op: 'task', app: 'Fixture', windowId: 'main', goal: 'old goal', mode: 'background' })
+  const rejected = assert.rejects(task, error => error.code === 'MISSION_TERMINAL')
+  await started
+  assert.equal(flow.steer('new goal').mission.version, 2)
+  rejectOld(Object.assign(new Error('late provider write failure'), { code: 'NATIVE_READ' }))
+  await planning
+  const stopped = await flow.stop()
+  const old = stopped.mission.ledger.uncertain.filter(entry => entry.version === 1)
+  assert.deepEqual(old.map(entry => [entry.method, entry.status]), [['invoke', 'uncertain']])
+  assert.deepEqual(stopped.mission.ledger.confirmed, [])
+  assert.equal(hostWrites, 1)
+  assert.equal(d.calls.filter(call => call.method === 'invoke').length, 0)
+  releasePlan()
+  await rejected
+  assert.equal(hostWrites, 1)
+  assert.equal(d.calls.filter(call => call.method === 'invoke').length, 0)
+})

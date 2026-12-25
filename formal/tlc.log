@@ -1,0 +1,35 @@
+Picked up JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8
+TLC2 Version 2026.12.24.201134 (rev: cc8aa01)
+Running breadth-first search Model-Checking with fp 125 and seed 493336316101727892 with 16 workers on 16 cores with 3602MB heap and 64MB offheap memory [pid: 14960] (Windows 11 10.0 amd64, Microsoft 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file D:\DeepSeek harness\自创项目\dsh-skydive\formal\MissionSA.tla
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\Integers.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\Sequences.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\_TLCTrace.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\Naturals.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\TLC.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\TLCExt.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file D:\个人项目\缓存\tlc-13783115191793200951\FiniteSets.tla (jar:file:/D:/%e4%b8%aa%e4%ba%ba%e9%a1%b9%e7%9b%ae/%e7%bc%93%e5%ad%98/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module MissionSA
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module MissionSA
+Starting... (2026-12-26 02:15:33)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-26 02:15:33.
+Progress(14) at 2026-12-26 02:15:36: 286,822 states generated (286,822 s/min), 6,816 distinct states found (6,816 ds/min), 2,427 states left on queue.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 5.0E-9
+  based on the actual fingerprints:  val = 7.6E-11
+2588017 states generated, 35930 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 23.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 12 and the 95th percentile is 4).
+Finished in 18s at (2026-12-26 02:15:51)

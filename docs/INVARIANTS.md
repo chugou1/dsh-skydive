@@ -12,6 +12,7 @@
 - 0.6.0：PTC 终态历史、显式窗口激活、Windows 快捷键白名单、attempted/dispatched 的区分——由新增的回归测试覆盖，**不扩大**延迟验证的保证。
 - 0.6.1：流式光标只在当前有屏幕操作调用时显示——由客户端测试覆盖，不影响电脑操作。
 - 0.7.0：皮肤只在流式光标新出现时选一次；六张内嵌 WebP 的完整性与选择逻辑有测试，同样不影响操作指针与延迟验证。
+- 0.7.0 本地加固：新增的任务目标版本、审批绑定、回执确认与终态规则见[第 6 节](#6-任务状态机的不变量（本地加固）)；它约束任务控制面，不改变前面关于 UI 回读和延迟验证适用范围的限制。
 
 > 这些都只证明**插件自己的代码**；它不证明 Windows、UI Automation 或 DSH 宿主永远遵守契约。PTC 的同一轮 guard 与改名映射只在同一个 `flow` 实例内生效，换实例不保留。
 
@@ -117,3 +118,48 @@ npm test
 Windows 的 12 轮数据由 `docs/windows-harness.mjs` 经真实 CUA provider 采集，数据在 [`windows-benchmark.json`](windows-benchmark.json)。`test/docs.test.js` 会从 12 条记录重新算中位数并核对文档表格；`test/release.test.js` 会验证文档示例能被真实解析器执行。测试不申请桌面权限、也不访问网络。
 
 想读更完整的参数与恢复方法，去 [cua_flow 工具参考](reference.md)；想看实际耗时，去 [Windows 实测](../BENCHMARK.md)。
+
+## 6 任务状态机的不变量（本地加固）
+
+这一节记录 2026-12-26 对工作树新增的 `Mission` 控制面的保证。它不是把旧章节升级成“全系统已证明”：旧章节讨论的是 UI 读取与输入调度，本节只讨论任务版本、审批和内部回执。下列性质由 `test/mission.test.js` 的定向契约测试和有限深度枚举检查；TLA+ 模型与未覆盖范围见[形式模型说明](../formal/README.md)。
+
+### 6.1 对象与边界
+
+`Mission` 是 `src/mission.js` 的同步纯状态对象，不接时钟、定时器、桌面或模型；调用方在传输层 `before` / `after` 围住真实调用，`run()` 用新鲜观察调用 `confirm`，`cua_flow` / PTC 适配层调用 `steer`、`finish`、`fail`、`cancel`。它是一个进程内保险丝，不是跨进程鉴权令牌或加密签名；若宿主、调用方或插件自身被替换，本节不提供保护。
+
+### 6.2 不变量
+
+- **I1 版本只前进。** 对 `active` 任务，只有 `steer(non-empty goal)` 能把版本从 `v` 改为 `v+1`；被拒绝的请求不改变公开状态，终态不接受 `steer`。版本是目标修订号，不是全局计数器。
+- **I2 签发必须对应当前版本。** `before` 返回输入 token 时，任务处于 `active` 且 token 的 `version` 等于当前版本。若绑定了目标，带目标参数的非只读调用必须与该目标的 `appHandle` 和 `windowId` 一致。只读调用不签发 token。
+- **I3 批准必须有效、绑定且不跨步。** 可以覆盖输入的依据只有当前版本/当前目标的 pending `granted` 批准、同版本/同目标的 `taskGrant` 或单次 `oneShot`；`before` 通过后立即清掉 `oneShot` 并要求下一步重新审批。`steer`、`finish`、`fail`、`cancel` 撤销三类依据。`setApprovalRequirement(false)` 是调用方在实际步骤已完成自身审批/判定后显式设置的一次性 runner 豁免，不属于用户批准；它也只覆盖下一个实际输入，任何持有该对象引用的代码都能设置它，因此不能把它算作权限边界。
+- **I4 传输确认不等于验证。** `after(token, result, error)` 只有在 token 仍属当前版本、任务仍 `active` 且 `result.dispatched === true` 时才把该 token 标为 `acknowledged`；错误、缺失派发确认或旧版本结果只能保持/降为 `uncertain`。它不写 `confirmed`，不改目标版本，不结束任务。
+- **I5 只有新鲜确认才写收据。** `confirm(v)` 在 `v` 是当前版本时，只把已经 `acknowledged` 且属于 `v` 的 ledger 条目移入 `confirmed`；`inflight`、`uncertain` 或其它版本不会被顺带确认。`steer` 与终止迁移把此前的 `acknowledged` 降为 `uncertain`，所以跨修订的迟到回执不能充作新目标的收据。
+- **I6 目标完成有更高门槛。** `finish(status)` 只有 `status === 'matched'` 才进入 `completed` 并追加 `goal` 收据；派发确认、普通 `dispatched`、超时或未验证结果不会完成目标。非 `matched` 的首次结束进入 `paused`，同样撤销授权；当前 API 没有把 `paused` 自动唤醒的通道，后续需创建新任务。
+- **I7 终态冻结。** `completed`、`paused`、`failed`、`cancelled` 下 `before` 拒绝签发，`after` 不改账本、版本、目标、完成收据或时间，`steer`/`finish`/`fail`/`cancel` 不改已冻结结果。`fail`、`cancel` 会把所有 `inflight`/`acknowledged` 降为 `uncertain`。
+- **I8 账本有界且不伪造。** `uncertain` 与 `confirmed` 分别只保留最近 32 条。被淘汰的旧 token 不能被 `after` 或 `confirm` 找回。`confirmed` 的条目表示该版本曾有新鲜读取/验证被调用方接受，不表示每一条输入都被单独逐项验证；`run()` 的 `confirm` 粒度就是一次成功结果，语义比逐输入证明弱。
+
+### 6.3 检查结果与反例
+
+`test/mission.test.js` 的定向测试加上 15 类抽象动作的确定性 BFS。BFS 从空任务逐层应用动作，只保留每个规范状态的第一条代表路径，逐步检查上述不变量；拒绝的动作必须不改变公开快照，只读动作不改变任务，终态动作不得放宽授权。
+
+| 最大深度 | 去重状态 | 应用迁移 | 接受/拒绝 | 不变量检查 | 结果 |
+|---:|---:|---:|---:|---:|---|
+| 6（默认） | 747 | 5,010 | 4,363 / 647 | 5,011 | 通过 |
+| 8 | 3,720 | 24,975 | 21,653 / 3,322 | 24,976 | 通过 |
+| 10 | 18,797 | 125,160 | 108,013 / 17,147 | 125,161 | 通过 |
+
+三个深度是修复 `finish()` 的确认降级缺陷后重跑的，原始输出在仓库的 [`mission-bfs-depth6.log`](evidence/mission-bfs-depth6.log)、[`mission-bfs-depth8.log`](evidence/mission-bfs-depth8.log)、[`mission-bfs-depth10.log`](evidence/mission-bfs-depth10.log)。这是**有界**抽象模型检查，不是全状态空间穷举，也不证明真实并发、审批 UI、迟到答案的跨线程投递或系统驱动会按模型执行。它不能替代 TLA+/TLC 的机器检查；后者及其常量、检查过的性质、状态数和边界单独写在[形式模型说明](../formal/README.md)。
+
+开发中实际抓到的反例已经加入回归：
+
+- `steer` 曾保留旧计划的免审批标记，导致新目标第一次输入无批准也可签发。修复为在修订切换时重置标记并要求重新审批。
+- `finish('dispatched')` 曾直接进入 `completed` 并写目标收据，把传输确认当桌面成功。修复为只有 `matched` 完成，其余进入 `paused`。
+- 终态下迟到的 `after` 曾改写时间/账本；`cancel` 曾只降级 `inflight` 而保留 `acknowledged`。两者都已修复并由 `terminal missions stay frozen...` 覆盖。
+- 独立属性测试又抓到 `finish()` 进入 `paused`/`completed` 时未把遗留的 `inflight`/`acknowledged` 降为 `uncertain`；终止后 `confirm()` 又必然拒绝，于是这些条目会永久冒充“已确认传输”。已在 `finish()` 写入终态前统一降级；固定种子随机遍历不再规避这一缺陷，严格逐状态对照通过。
+
+### 6.4 未被这些保证覆盖的事情
+
+- `grant` 只核对版本、批准类别和当前目标，不核对审批请求实例 ID；当前产品路径在单个任务里每次只等待一个审批，跨任务/跨版本迟到答案会被拒绝。但若未来在同一任务中并发弹出多个同类审批，应把批准绑定到 approval ID。这是待消除的扩展性风险，不应把当前模型理解成支持并发审批。
+- `finish('matched')` 信任调用方给出的结果状态；它不重新检查 UI。保证依赖 `run()` 只在真实成功条件被证实后传入 `matched`。
+- 账本确认是成功结果级的，不是输入级证明。`uncertain`/`acknowledged` 是内部控制状态，不是可从外部核验的桌面事实。
+- 有界枚举和 TLA+ 都不验证操作系统、DSH 宿主、真实 AX 树、PTC 单飞调度、网络/时钟行为或性能。

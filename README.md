@@ -1,11 +1,11 @@
 # <img src="icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**DeepSeek Harness 的电脑操作加速插件。** 当前版本 **0.7.0**，自动测试 **153 / 153 通过**。
+**DeepSeek Harness 的电脑操作加速插件。** 当前版本 **0.7.0**，本次源码树自动测试 **191 / 191 通过**。
 
 > 这份 README 是给第一次接触 DSH 插件的人写的：能复制、能检查、出了错知道先看哪。
 > 你不需要会编程，只要会复制粘贴、按回车就行。
 
-[English](docs/README.en.md)　·　[安装细节](docs/installation.md)　·　[操作示例](docs/usage.md)　·　[流式光标](docs/token-flow.md)　·　[六款皮肤](docs/skins.md)　·　[Windows 实测](BENCHMARK.md)　·　[不变量与证明](docs/INVARIANTS.md)
+[English](docs/README.en.md)　·　[安装细节](docs/installation.md)　·　[操作示例](docs/usage.md)　·　[流式光标](docs/token-flow.md)　·　[六款皮肤](docs/skins.md)　·　[Windows 实测](BENCHMARK.md)　·　[不变量与证明](docs/INVARIANTS.md)　·　[缺陷、反例与复验](BUGS.md)
 
 ---
 
@@ -292,7 +292,7 @@ npm test
 npm pack
 ```
 
-测试使用模拟驱动：不会申请你的桌面权限，不会访问在线模型，不需要旧的 macOS 基准脚本。当前 0.7.0 是 **153 项全部通过**（文档链接/打包检查、客户端事件、皮肤随机与图片校验、几何吸附、`task` 合并读取、AX 外壳提示、PTC 保护和最小化窗口回归）。开发地图见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+测试使用模拟驱动：不会申请你的桌面权限，不会访问在线模型，不需要旧的 macOS 基准脚本。当前源码树的 `npm test` 为 **191 项全部通过**（文档链接/打包检查、客户端事件、皮肤随机与图片校验、几何吸附、`task` 合并读取、AX 外壳提示、PTC 保护、Mission 契约与属性测试、有界状态枚举和最小化窗口回归）。`npm test` 通过不代表完成真机验收；实际跑过的宿主探针、数字及其阻断记录在 [BENCHMARK.md](BENCHMARK.md) 与[缺陷、反例与复验](BUGS.md)。开发地图见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ---
 
@@ -302,4 +302,4 @@ npm pack
 - 流式光标反映最近约 1 秒的可见增量，不是计费 token 数，也不能证明服务端还在生成。
 - 截图定位 + AX 吸附依赖视图完整、provider 返回准确几何；只有标题栏的应用、文本框和无 AX 的画布不做自动吸附。**不要把“有截图也有 AX”说成普适的双保障**。物理毫米级精度也不是这个插件的承诺。
 - 语音面板只支持 macOS。
-- 本项目最初基于 [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0，后来由 [chugou1（原 qq123443）](https://github.com/chugou1/dsh-skydive) 维护。原项目受 ChatGPT 的 SkyDive 和 [Freefall](https://github.com/walidboulanouar/freefall) 启发；原声明继续适用：**供研究与学习，不得用于任何商业用途**。第三方组件和六款皮肤各自遵循其许可条款。
+- 本项目最初基于 [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0，后来由 [chugou1（原 qq123443）](https://github.com/chugou1/dsh-skydive) 维护。原项目受 ChatGPT 的 SkyDive 和 [Freefall](https://github.com/walidboulanouar/freefall) 启发；原声明继续适用：**供研究与学习，不得用于任何商业用途**。第三方组件和六款皮肤各自遵循其许可条款。仓库没有覆盖源代码整体的根许可证；守拙光标素材的 MIT 只覆盖该素材，不等于上游源码或皮肤已授权再分发。

@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **153 / 153 automated tests passing**.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **191 / 191 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
@@ -292,7 +292,7 @@ npm test
 npm pack
 ```
 
-Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. At 0.7.0 all **153 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection and minimized-window regressions). Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
+Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **191 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 

@@ -221,6 +221,9 @@ export class Mission {
     if (this.status !== 'active') return this.snapshot()
     // A transport acknowledgement can precede readback failure. Only a
     // postcondition matched against fresh observation completes the goal.
+    for (const item of this.ledger.uncertain) {
+      if (item.status === 'inflight' || item.status === 'acknowledged') item.status = 'uncertain'
+    }
     const completed = resultStatus === 'matched'
     this.status = completed ? 'completed' : 'paused'
     this.approval = undefined

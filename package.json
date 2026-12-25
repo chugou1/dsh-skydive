@@ -35,8 +35,10 @@
     "locale",
     "icon.svg",
     "BENCHMARK.md",
+    "BUGS.md",
     "CONTRIBUTING.md",
-    "docs"
+    "docs",
+    "formal"
   ],
   "dsh": {
     "bundle": {

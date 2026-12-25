@@ -19,12 +19,29 @@ export function connectFlow(getTools, plan) {
       signal.throwIfAborted()
       const mission = driver.mission
       const token = mission?.before(method, params)
+      // A host call may not accept cancellation. Race it with this attempt's
+      // signal so stop/steer releases the flow; a late reply is handled by
+      // Promise.race but never updates the ledger or reaches a newer attempt.
+      let release
+      const stopped = new Promise((_, reject) => {
+        const abort = () => reject(signal.reason ?? Object.assign(new Error('Computer use stopped'), { name: 'AbortError' }))
+        if (signal.aborted) return abort()
+        signal.addEventListener('abort', abort, { once: true })
+        release = () => signal.removeEventListener('abort', abort)
+      })
+      stopped.catch(() => {})
       let result
       try {
-        result = await getTools().cua({ method, params })
+        result = await Promise.race([Promise.resolve().then(() => getTools().cua({ method, params })), stopped])
       } catch (error) {
-        mission?.after(token, undefined, error)
-        throw error
+        // A provider error arriving after steering still belongs to the old
+        // attempt. Report the abort reason so the active new goal re-plans;
+        // genuine errors on a live signal are left untouched.
+        const failure = signal.aborted ? (signal.reason ?? error) : error
+        mission?.after(token, undefined, failure)
+        throw failure
+      } finally {
+        release?.()
       }
       mission?.after(token, result)
       signal.throwIfAborted()
@@ -82,7 +99,8 @@ export function connectFlow(getTools, plan) {
     if (current) throw new Error('Another operation is running')
     const external = options instanceof AbortSignal ? options : options?.signal
     if (external !== undefined && !(external instanceof AbortSignal)) throw new TypeError('flow signal must be an AbortSignal')
-    current = { controller: new AbortController() }
+    const entry = { controller: new AbortController() }
+    current = entry
     const stats = metrics()
     const started = performance.now()
     let terminal = 'failed'
@@ -93,7 +111,7 @@ export function connectFlow(getTools, plan) {
     try {
       mission = new Mission(args.op === 'task' ? args.goal : args.op,
         { kind: args.op === 'task' ? 'task' : 'operation' })
-      current.mission = mission
+      entry.mission = mission
       driver.mission = mission
       let result
       // A steering instruction invalidates the old goal before aborting its
@@ -101,8 +119,8 @@ export function connectFlow(getTools, plan) {
       // the retained ledger and fresh observations, never the old action plan,
       // old success literal, old frame, or cached screenshot.
       for (;;) {
-        current.controller = new AbortController()
-        runSignal = AbortSignal.any([current.controller.signal, ...(external ? [external] : []), AbortSignal.timeout(120000)])
+        entry.controller = new AbortController()
+        runSignal = AbortSignal.any([entry.controller.signal, ...(external ? [external] : []), AbortSignal.timeout(120000)])
         try {
           result = await run({ ...args, ...(mission.kind === 'task' && { goal: mission.goal }) },
             driver, runSignal, stats)
@@ -130,8 +148,10 @@ export function connectFlow(getTools, plan) {
       if (mission?.status === 'active') mission.fail(error, { aborted: !!runSignal?.aborted })
       terminal = runSignal?.aborted ? 'cancelled' : 'failed'
       stats.totalMs = performance.now() - started
-      snapshot.clear()
-      if (runSignal?.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION/.test(error.message)) handles.clear()
+      if (!current || current === entry) {
+        snapshot.clear()
+        if (runSignal?.aborted || /STALE_APP|APP_ACCESS|UNKNOWN_TOOL|NATIVE_|CONNECTION/.test(error.message)) handles.clear()
+      }
       throw error
     } finally {
       const record = { op: args.op, status: terminal, ...report(stats) }
@@ -143,8 +163,8 @@ export function connectFlow(getTools, plan) {
       } catch (historyError) {
         if (!failure) throw historyError
       }
-      driver.mission = undefined
-      current = undefined
+      if (driver.mission === mission) driver.mission = undefined
+      if (current === entry) current = undefined
     }
   }
 
@@ -173,6 +193,7 @@ export function connectFlow(getTools, plan) {
     const entry = current
     if (!entry) return { stopping: false }
     entry.mission?.cancel()
+    current = undefined
     entry.controller.abort(Object.assign(new Error('Computer use stopped'), { code: 'MISSION_TERMINAL' }))
     return { stopping: true, mission: entry.mission?.snapshot() }
   }
