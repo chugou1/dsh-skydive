@@ -72,19 +72,71 @@ function countInteractive(rows) {
 
 // Snapshot polling often repeats the same accessibility tree while the frame
 // metadata changes. Keep only the bounded tree-derived analysis. Public results
-// still get a fresh Map so mutating one view can never poison another.
+// get a fresh copy-on-write Map view so mutation can never poison another read.
 const surfaceCache = new Map()
 let pendingTree = null
 const SURFACE_CACHE_LIMIT = 8
 const SURFACE_CACHE_MAX_CHARS = 2_000_000
 const FRAME_CACHE_LIMIT = 32
 
+// Returning the cached Map directly would let one caller poison later reads.
+// Copying every control into a new Map costs tens of microseconds on large
+// windows, even though consumers almost always only read the snapshot. This
+// Map subclass is an empty native shell until its first mutation, then lazily
+// copies the private canonical entries. Its overridden methods cover the
+// repository's consumers; native-slot operations such as structuredClone(view)
+// or Map.prototype.get.call(view) are intentionally not equivalent. Documents
+// that need a fully populated native Map must explicitly copy with new Map(view).
+class CachedElements extends Map {
+  #source
+  #owned = null
+
+  constructor(source) {
+    super()
+    this.#source = source
+  }
+
+  #current() { return this.#owned ?? this.#source }
+
+  get size() { return this.#current().size }
+  get(id) { return this.#current().get(id) }
+  has(id) { return this.#current().has(id) }
+  keys() { return this.#current().keys() }
+  values() { return this.#current().values() }
+  entries() { return this.#current().entries() }
+  [Symbol.iterator]() { return this.#current()[Symbol.iterator]() }
+  forEach(callback, thisArg) {
+    // forEach callbacks may mutate the view while it is being visited. Materialize
+    // once so the native Map loop sees additions, deletions and updates normally.
+    // Read-only key/value/iterator views stay lazy and are snapshots before mutation.
+    if (this.#owned === null) this.#owned = new Map(this.#source)
+    this.#owned.forEach((row, id) => callback.call(thisArg, row, id, this))
+  }
+
+  set(id, row) {
+    if (this.#owned === null) this.#owned = new Map(this.#source)
+    this.#owned.set(id, row)
+    return this
+  }
+  delete(id) {
+    if (this.#owned === null) {
+      if (!this.#source.has(id)) return false
+      this.#owned = new Map(this.#source)
+    }
+    return this.#owned.delete(id)
+  }
+  clear() {
+    if (this.#owned === null) this.#owned = new Map()
+    else this.#owned.clear()
+  }
+}
+
 function analyzeSurface(tree, cacheable = false) {
   const rows = normalizeTree(tree).split('\n')
   const visible = rows.filter(row => !secure.test(row))
   return {
     tree: visible.join('\n'),
-    entries: cacheable ? [...indexRows(visible)] : indexRows(visible),
+    entries: indexRows(visible),
     axControls: countInteractive(rows),
     secureFocus: rows.some(row => secure.test(row) && /\bfocused\b/.test(row)),
     frames: new Map(),
@@ -157,7 +209,7 @@ export function summarize(state, image) {
   const cached = cachedAnalysis(state.tree)
   const analysis = cached ?? analyzeSurface(state.tree)
   const { tree, axControls, secureFocus } = analysis
-  const elements = cached ? new Map(analysis.entries) : analysis.entries
+  const elements = cached ? new CachedElements(analysis.entries) : analysis.entries
   const window = state.windows?.find(w => w.windowId === state.windowId)
   const bounds = window?.bounds
   const frame = cachedFrame(analysis, state, image)

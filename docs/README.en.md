@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **196 / 196 automated tests passing** on this source tree.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **199 / 199 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
@@ -243,7 +243,7 @@ The ordinary 0.4.0 `act` path reduced the **tool-internal** median by **22.65%**
 
 The 0.5.0 `task` batching check reduced reads from five to three for the same four dispatches on a deterministic mock fixture. That is a read count, not wall time. Full raw data, limits and reproduction: [BENCHMARK.md](../BENCHMARK.md).
 
-A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row tree. On repeated reads, `summarize` went from a 1,829,290 ns median to 52,486 ns (−97.13%; ratio of sample minima: 37.34×). This measures only computation on a repeated tree. A brand-new tree was about 6.6% slower in this single stage, and no end-to-end click or conversation latency was measured. Bounds, secure-field bypass and reproduction are in the [hot-path note](hotpath-cache.md); do not turn this stage ratio into a perceived-speed claim.
+A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row tree. On repeated reads, `summarize` went from a 1,862,680 ns median to 1,943 ns (−99.90% median change; sample-minima ratio 1,321.23×). The final version uses a lazy copy-on-write view instead of populating a fresh 1,200-entry native Map on every call. This measures only computation on a repeated tree; a brand-new tree was 3.71% faster in this final sample, while same-day reruns changed direction, so neither a stable gain nor a stable regression is claimed. No end-to-end click or conversation latency was measured. The [hot-path note](hotpath-cache.md) covers normal Map operations, isolation, native-slot compatibility limits, bounds and reproduction; do not turn the minima ratio into a perceived-speed claim.
 
 ---
 
@@ -294,7 +294,7 @@ npm test
 npm pack
 ```
 
-Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **191 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
+Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **199 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 

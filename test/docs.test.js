@@ -109,24 +109,51 @@ test('published hot-path claims follow the final samples, cooling costs and cont
   assert.equal(hot.rounds, 51)
   assert.equal(hot.iterationsPerSample, 100)
   assert.equal(hot.cases.length, 4)
+  assert.equal(hot.schemaVersion, 2)
   for (const item of hot.cases) {
-    assert.equal(item.speedup, Math.min(...item.baselineSamplesNs) / Math.min(...item.candidateSamplesNs), item.name)
+    assert.equal(item.minRatio, Math.min(...item.baselineSamplesNs) / Math.min(...item.candidateSamplesNs), item.name)
+    assert.equal(item.medianReductionPct, (1 - item.candidateNsPerCall / item.baselineNsPerCall) * 100, item.name)
     assert.ok(item.candidateNsPerCall > 0 && item.baselineNsPerCall > 0)
-    assert.equal(item.reductionPct, (1 - 1 / item.speedup) * 100, item.name)
+    assert.equal(item.minRatioReductionPct, (1 - 1 / item.minRatio) * 100, item.name)
+    assert.equal('speedup' in item || 'reductionPct' in item, false, 'ambiguous legacy fields must stay out of v2')
   }
   const raw = hot.cases.find(item => item.name === 'summarize raw UIA tree (1200 rows)')
   const ax = hot.cases.find(item => item.name === 'summarize already-normalized AX tree (1200 rows)')
-  assert.ok(Math.abs(raw.speedup - 37.34) < 0.02)
-  assert.ok(Math.abs(ax.speedup - 31.23) < 0.02)
-  assert.ok(raw.candidateNsPerCall < raw.baselineNsPerCall / 30)
+  assert.ok(Math.abs(raw.minRatio - 1321.23415765) < 0.01)
+  assert.ok(Math.abs(raw.medianReductionPct - 99.8956879) < 0.0001)
+  assert.ok(Math.abs(ax.minRatio - 1141.72205438) < 0.01)
+  assert.ok(Math.abs(ax.medianReductionPct - 99.879072) < 0.0001)
+  assert.ok(raw.candidateNsPerCall < raw.baselineNsPerCall / 100)
   for (const item of hot.cases.filter(item => item.name.startsWith('normalizeTree'))) {
-    assert.ok(item.speedup > 0.95 && item.speedup < 1.05, 'unchanged control must stay near 1×: ' + item.name)
+    assert.ok(item.minRatio > 0.95 && item.minRatio < 1.05, 'unchanged control must stay near 1×: ' + item.name)
+    assert.ok(Math.abs(item.medianReductionPct) < 3, 'unchanged control median must stay near zero: ' + item.name)
   }
   assert.equal(cold.rowsPerTree, 800)
   assert.equal(cold.cases.length, 2)
+  assert.equal(cold.schemaVersion, 2)
   const miss = cold.cases.find(item => item.name.includes('cache miss every call'))
   const churn = cold.cases.find(item => item.name.includes('every frame metadata differs'))
-  assert.ok(miss.candidateNsPerCall > miss.baselineNsPerCall, 'cold miss regression must remain visible')
-  assert.ok(Math.abs((miss.candidateNsPerCall / miss.baselineNsPerCall - 1) * 100 - 6.56) < 0.05)
-  assert.ok(churn.speedup > 12 && churn.candidateNsPerCall < churn.baselineNsPerCall / 4)
+  assert.ok(Math.abs(miss.medianReductionPct - 3.7101513) < 0.0001)
+  assert.ok(Math.abs(miss.minRatio - 0.9970975) < 0.00001, 'cold-miss minima ratio must stay near one')
+  assert.ok(churn.minRatio > 20 && churn.candidateNsPerCall < churn.baselineNsPerCall / 4)
+  assert.ok(Math.abs(churn.medianReductionPct - 81.1342786) < 0.0001)
+  for (const item of [miss, churn]) {
+    assert.equal(item.medianReductionPct, (1 - item.candidateNsPerCall / item.baselineNsPerCall) * 100, item.name)
+    assert.equal(item.minRatio, Math.min(...item.baselineSamplesNs) / Math.min(...item.candidateSamplesNs), item.name)
+  }
+  for (const file of ['docs/hotpath-cache.md', 'BENCHMARK.md', 'README.md', 'docs/README.en.md', 'BUGS.md']) {
+    const prose = read(file)
+    assert.equal(prose.includes('37.34'), false, 'stale hot-path claim in ' + file)
+    for (const value of ['1,862,680', '1,943', '99.90%', '1,321.23', '3.71%']) {
+      assert.ok(prose.includes(value), file + ' must publish the final measured value ' + value)
+    }
+  }
+  for (const file of ['docs/hotpath-cache.md', 'BENCHMARK.md']) {
+    const prose = read(file)
+    for (const value of ['1,571,185', '1,900', '99.88%', '1,141.72', '981,317', '944,908', '799,333', '150,800', '81.13%']) {
+      assert.ok(prose.includes(value), file + ' must publish the final measured value ' + value)
+    }
+  }
+  assert.ok(read('docs/hotpath-cache.md').includes('内部槽在首次写入前为空'))
+  assert.ok(read('README.md').includes('**199 / 199 通过**') && read('docs/README.en.md').includes('**199 / 199 automated tests passing**'))
 })

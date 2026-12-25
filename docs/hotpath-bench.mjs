@@ -49,9 +49,9 @@ const cases = [
   { name: 'normalizeTree already-normalized AX rows (1200 rows)', run: (impl) => impl.windows.normalizeTree(axTree).length },
 ]
 const median = xs => { const a = [...xs].sort((x, y) => x - y); return (a[Math.floor((a.length - 1) / 2)] + a[Math.ceil((a.length - 1) / 2)]) / 2 }
-const result = { node: process.version, rows: rows.length, chars: rawTree.length, rounds: 51,
+const result = { schemaVersion: 2, node: process.version, rows: rows.length, chars: rawTree.length, rounds: 51,
   iterationsPerSample: 100, clock: 'performance.now (wall ms -> ns/call), forced major GC before every sample',
-  aggregate: 'ratio of minima; median sample and interquartile range also retained', cases: [] }
+  aggregate: 'minRatio and medianReductionPct are separate, explicitly named statistics', cases: [] }
 let checksum = 0
 for (const item of cases) {
   for (let i = 0; i < 80; i++) { item.run(old); item.run(next) }
@@ -70,14 +70,15 @@ for (const item of cases) {
     ratios.push(base / cand)
   }
   const baselineNs = median(a); const candidateNs = median(b)
-  const speedup = Math.min(...a) / Math.min(...b)
+  const minRatio = Math.min(...a) / Math.min(...b)
   const quantile = (xs, q) => [...xs].sort((x, y) => x - y)[Math.floor((xs.length - 1) * q)]
   result.cases.push({ name: item.name, baselineNsPerCall: baselineNs, candidateNsPerCall: candidateNs,
-    reductionPct: (1 - 1 / speedup) * 100, speedup, pairedSpeedups: ratios,
+    medianReductionPct: (1 - candidateNs / baselineNs) * 100, minRatio,
+    minRatioReductionPct: (1 - 1 / minRatio) * 100, pairedRatios: ratios,
     baselineIqrNs: [quantile(a, .25), quantile(a, .75)], candidateIqrNs: [quantile(b, .25), quantile(b, .75)],
     baselineMinNs: Math.min(...a), candidateMinNs: Math.min(...b),
     baselineSamplesNs: a, candidateSamplesNs: b })
 }
 result.checksum = checksum
 writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
-for (const c of result.cases) console.log(`${c.name}: median ${c.baselineNsPerCall.toFixed(0)} -> ${c.candidateNsPerCall.toFixed(0)} ns; best ${c.baselineMinNs.toFixed(0)} -> ${c.candidateMinNs.toFixed(0)} ns; −${c.reductionPct.toFixed(2)}%, ${c.speedup.toFixed(3)}x`)
+for (const c of result.cases) console.log(`${c.name}: median ${c.baselineNsPerCall.toFixed(0)} -> ${c.candidateNsPerCall.toFixed(0)} ns (${c.medianReductionPct.toFixed(2)}% change); best ${c.baselineMinNs.toFixed(0)} -> ${c.candidateMinNs.toFixed(0)} ns; min ratio ${c.minRatio.toFixed(3)}x`)

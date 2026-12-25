@@ -130,6 +130,98 @@ test('a caller mutating an elements Map cannot poison the cached analysis', () =
   assert.ok(second.tree.startsWith('- [42/723432] AXWindow'))
 })
 
+test('cached elements are lazy copy-on-write Maps with isolated reads, writes and iteration', () => {
+  const state = cacheState(raw + '\n- [42/777777] Button "COW probe"')
+  summarize(state)
+  summarize(state) // second read admits the tree to the cache
+  const first = summarize(state).elements
+  const second = summarize(state).elements
+  assert.ok(first instanceof Map)
+  assert.ok(second instanceof Map)
+  assert.notEqual(first, second)
+  assert.deepEqual([...first], [...second])
+  assert.deepEqual([...first.keys()], [...second.keys()])
+  assert.deepEqual([...first.values()], [...second.values()])
+  assert.deepEqual([...new Map(first)], [...second])
+  let seen = 0
+  let receiver
+  first.forEach((row, id, map) => { seen++; receiver = map; assert.equal(row, second.get(id)) })
+  assert.equal(seen, first.size)
+  assert.equal(receiver, first)
+
+  const key = [...first.keys()][0]
+  assert.equal(first.set('only-first', 'private'), first)
+  assert.equal(first.get('only-first'), 'private')
+  assert.equal(first.has('only-first'), true)
+  assert.equal(second.has('only-first'), false)
+  assert.equal(first.delete(key), true)
+  assert.equal(first.has(key), false)
+  assert.equal(first.delete(key), false)
+  assert.equal(second.has(key), true)
+  assert.equal(summarize(state).elements.has(key), true)
+
+  second.set('only-second', 'private')
+  assert.equal(summarize(state).elements.has('only-second'), false)
+  first.clear()
+  assert.equal(first.size, 0)
+  assert.equal(second.has('only-second'), true)
+  assert.ok(second.has(key))
+  assert.equal(first.delete(key), false)
+  assert.equal(first.set('after-clear', 'fresh'), first)
+  assert.deepEqual([...first], [['after-clear', 'fresh']])
+  assert.equal(summarize(state).elements.has('after-clear'), false)
+})
+
+test('the lazy Map view is deterministic at its normal read and write interface', () => {
+  const state = cacheState(raw + '\n- [42/777778] Button "COW interface probe"')
+  summarize(state)
+  const one = summarize(state).elements
+  const two = summarize(state).elements
+  assert.equal(Object.prototype.toString.call(one), '[object Map]')
+  assert.equal(one.size, two.size)
+  assert.equal(one.get('42/777778'), '- [42/777778] AXButton "COW interface probe"')
+  assert.equal(one.has('missing'), false)
+  assert.deepEqual(Array.from(one), Array.from(two.entries()))
+  assert.deepEqual([...one.keys()], Array.from(two, ([id]) => id))
+  const returned = one.delete('42/777778')
+  assert.equal(returned, true)
+  assert.equal(two.get('42/777778'), '- [42/777778] AXButton "COW interface probe"')
+  assert.equal(summarize(state).elements.get('42/777778'), two.get('42/777778'))
+})
+
+test('forEach visits callback mutations like a populated native Map, without leaking them', () => {
+  const state = cacheState(raw + '\n- [42/777779] Button "forEach probe"')
+  summarize(state)
+  const peer = summarize(state).elements
+  const original = [...peer]
+  const [first, pending, removed] = peer.keys()
+  const view = summarize(state).elements
+  const seen = []
+  let changed = false
+  view.forEach((row, id, receiver) => {
+    assert.equal(receiver, view)
+    seen.push([id, row])
+    if (!changed) {
+      changed = true
+      view.delete(first) // removing the visited entry must not skip its successor
+      view.set(pending, 'updated-pending')
+      view.delete(removed) // a pending deletion must suppress the old value
+      view.set('added-during-iteration', 'new-value') // additions are visited at the end
+    }
+  })
+  // Native Map.forEach keeps entries already visited even if the callback later deletes them.
+  // Deletions only suppress entries that have not been reached yet.
+  const expected = original.filter(([id], index) => index === 0 || id !== removed)
+    .map(([id, row]) => [id, id === pending ? 'updated-pending' : row])
+  expected.push(['added-during-iteration', 'new-value'])
+  assert.deepEqual(seen, expected)
+  assert.equal(view.has(first), false)
+  assert.equal(view.get(pending), 'updated-pending')
+  assert.equal(view.has('added-during-iteration'), true)
+  assert.deepEqual([...peer], original)
+  assert.deepEqual([...summarize(state).elements], original)
+})
+
 test('cached frames change with every frame-material field and a one-off image', () => {
   const state = cacheState()
   const frames = new Set()

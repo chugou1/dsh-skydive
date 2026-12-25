@@ -34,7 +34,7 @@ for (let i = 0; i < 16; i++) {
   if (!same(old.surface.summarize(state), next.surface.summarize(state))) throw new Error('cold outputs differ')
 }
 const median = xs => { const a = [...xs].sort((x, y) => x - y); return (a[Math.floor((a.length - 1) / 2)] + a[Math.ceil((a.length - 1) / 2)]) / 2 }
-const result = { node: process.version, rowsPerTree: 800, iterationsPerSample: 12, rounds: 31,
+const result = { schemaVersion: 2, node: process.version, rowsPerTree: 800, iterationsPerSample: 12, rounds: 31,
   clock: 'performance.now wall ms -> ns/call; forced major GC before each sample', cases: [] }
 
 async function pairedCase(name, prepare, invoke) {
@@ -51,10 +51,11 @@ async function pairedCase(name, prepare, invoke) {
       if (which === 'candidate') ctx.tail = performance.now()
     }
   }
-  const baselineMin = Math.min(...a); const candidateMin = Math.min(...b); const speedup = baselineMin / candidateMin
+  const baselineMin = Math.min(...a); const candidateMin = Math.min(...b); const minRatio = baselineMin / candidateMin
   result.cases.push({ name, baselineNsPerCall: median(a), candidateNsPerCall: median(b),
     baselineMinNs: baselineMin, candidateMinNs: candidateMin,
-    reductionPct: (1 - 1 / speedup) * 100, speedup, baselineSamplesNs: a, candidateSamplesNs: b })
+    medianReductionPct: (1 - median(b) / median(a)) * 100, minRatio,
+    minRatioReductionPct: (1 - 1 / minRatio) * 100, baselineSamplesNs: a, candidateSamplesNs: b })
   if (ctx.tail === undefined) throw new Error('benchmark did not run')
 }
 
@@ -72,4 +73,4 @@ await pairedCase('raw tree cache hit while every frame metadata differs', async 
 
 result.interpretation = 'Only the pure summarize function on synthetic trees. These are not end-to-end GUI timings or a 100x claim.'
 writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
-for (const c of result.cases) console.log(`${c.name}: median ${c.baselineNsPerCall.toFixed(0)} -> ${c.candidateNsPerCall.toFixed(0)} ns; best ${c.baselineMinNs.toFixed(0)} -> ${c.candidateMinNs.toFixed(0)} ns; −${c.reductionPct.toFixed(2)}%, ${c.speedup.toFixed(3)}x`)
+for (const c of result.cases) console.log(`${c.name}: median ${c.baselineNsPerCall.toFixed(0)} -> ${c.candidateNsPerCall.toFixed(0)} ns (${c.medianReductionPct.toFixed(2)}% change); best ${c.baselineMinNs.toFixed(0)} -> ${c.candidateMinNs.toFixed(0)} ns; min ratio ${c.minRatio.toFixed(3)}x`)
