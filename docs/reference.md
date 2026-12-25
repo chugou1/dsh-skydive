@@ -3,7 +3,7 @@
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
 > **先看哪一页？** 第一次用，先读 [操作示例](usage.md)，照着做一遍；这一页像“字典”，你遇到不认识的参数、返回值和错误时回来查。
-> 版本以 **0.8.1** 为准。Windows 的实测数字与复现方法见 [BENCHMARK.md](../BENCHMARK.md)；流式光标、守拙技能和点击吸附见 [token-flow.md](token-flow.md)；六款皮肤和出处见 [skins.md](skins.md)。
+> 版本以 **0.8.2** 为准。Windows 的实测数字与复现方法见 [BENCHMARK.md](../BENCHMARK.md)；流式光标、守拙技能和点击吸附见 [token-flow.md](token-flow.md)；六款皮肤和出处见 [skins.md](skins.md)。
 
 ## 0. 先查这一张表
 
@@ -79,7 +79,7 @@
 
 ### 0.7.0：随机光标皮肤
 
-- 流式光标内嵌 `SKINS` 有六款 512 单位、无损 WebP 的皮肤，箭头尖端都锚定在 `(122, 70)`。
+- 流式光标内嵌 `SKINS` 有六款 CC BY 4.0 的原创 SVG 尾迹、512 单位坐标，箭头尖端都锚定在 `(122, 70)`。
 - 每次从隐藏进入一次新的屏幕操作调用，随机选一款；如果抽到和上次一样，就落到下一款，避免连续重复。一次调用期间不换皮。
 - `reducedMotion` 时仍然选一款，但只显示静态图案。详见 [skins.md](skins.md)。
 

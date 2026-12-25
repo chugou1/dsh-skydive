@@ -157,5 +157,5 @@ test('published hot-path claims follow the final samples, cooling costs and cont
     }
   }
   assert.ok(read('docs/hotpath-cache.md').includes('内部槽在首次写入前为空'))
-  assert.ok(read('README.md').includes('**199 / 199 通过**') && read('docs/README.en.md').includes('**199 / 199 automated tests passing**'))
+  assert.ok(read('README.md').includes('**201 / 201 通过**') && read('docs/README.en.md').includes('**201 / 201 automated tests passing**'))
 })

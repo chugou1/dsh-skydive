@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.8.1** · **199 / 199 automated tests passing** on this source tree.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.8.2** · **201 / 201 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
@@ -167,16 +167,16 @@ Afterwards, read the current state back to me. If a label does not match or seve
 
 ## 6. The six random skins
 
-Version 0.7.0 embeds six token-flow skins:
+Version 0.8.2 embeds six original token-flow skins:
 
-| Skin ID | Display name | Source pack |
+| Skin ID | Display name | Trail |
 | --- | --- | --- |
-| `daqiao` | Da Qiao · 时之奇旅 | 大乔-时之奇旅-v1.0.1 |
-| `daji-xindong` | Daji · 心动 | 妲己-心动光标-v1.0.2 |
-| `daji-matcha` | Daji · 抹茶甜心 | 妲己·抹茶甜心-全局增强版-v1.1 |
-| `xiaoqiao-swan` | Xiao Qiao · 天鹅之梦 | 小乔·天鹅之梦-全局增强版-v1.3-含网页试用 |
-| `xiaoqiao-puppy` | Xiao Qiao · 线条小狗 | 小乔·线条小狗-全局增强版-v1.1净边 |
-| `dolia` | Dolia · 潮汐 | 朵莉亚-完整包 |
+| `cinnabar` | Cinnabar | Ember trail |
+| `celadon` | Celadon | Glazed bubbles |
+| `pine` | Pine soot | Pine-needle trail |
+| `frost` | Moon white | Frost stars |
+| `indigo` | Indigo | Stardust trail |
+| `tide` | Tide blue | Sea-spray trail |
 
 **The rules:**
 
@@ -187,7 +187,7 @@ Version 0.7.0 embeds six token-flow skins:
 
 **Skins change only the overlay.** They do not affect the system pointer, clicks, snapping or computer-use behaviour.
 
-> The artwork came from locally supplied fan-made cursor packs. Their notices say personal, non-commercial use only; keep attribution, and confirm permission before public redistribution. See [Cursor skins](skins.md) for sources and restrictions.
+> These six abstract designs were newly drawn for this project. Their source SVGs and embedded forms are **CC BY 4.0**: reuse and commercial redistribution are allowed with [attribution and the licence link](../assets/skins/ATTRIBUTION.md). Third-party fan art shipped in 0.8.1 and earlier was removed and is not covered by that licence. See [Cursor skins](skins.md).
 
 ---
 
@@ -215,7 +215,7 @@ Full parameter and syntax reference: [Examples](usage.md) and [Reference](refere
 
 ---
 
-## 8. What changed from 0.4.0 to 0.8.1
+## 8. What changed from 0.4.0 to 0.8.2
 
 - **0.4.0** — Windows UI Automation support and an in-program fast path for complete, approval-free `act` plans.
 - **0.5.0** — token-flow Shouzhuo pointer, bundled `shouzhuo-cursor` skill, delayed `task` verification and conditional geometric snapping.
@@ -224,6 +224,7 @@ Full parameter and syntax reference: [Examples](usage.md) and [Reference](refere
 - **0.6.1** — the cursor appears only while a screen-operation tool call is active — not during chat, a new session or file-only scripts.
 - **0.7.0** — six random cursor skins on each appearance, no immediate repeat, one skin per call.
 - **0.8.0** — integrates the PTC / Mission cancellation, version-isolation and receipt fixes, bounded caches with copy-on-write Maps, and canonical repository metadata. Hot-path microbenchmarks are not an end-to-end speedup claim; see the [changelog](../CHANGELOG.md).
+- **0.8.2** — removed six fan-art skins with restricted terms and replaced them with original SVG trails under CC BY 4.0; added a scoped MIT licence for the independently added source and test files explicitly listed in NOTICE, with unresolved contributor attribution called out.
 - **0.8.1** — documentation-only revision: accurate cache wording, bundled GIF previews and publication records; runtime code is unchanged.
 
 More detail: [Changelog](../CHANGELOG.md), [Installation](installation.md), [Token-flow cursor](token-flow.md), [Cursor skins](skins.md), and the [commit history](https://github.com/chugou1/dsh-skydive/commits/main).
@@ -261,7 +262,7 @@ A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row
 | It returns `ptc` | The current preset is not the standard one | See [program preset](configuration.md#程序预设), or start a new conversation with the standard preset |
 | Windows controls cannot be read, or `axEmpty: true` | The app paints its own UI and exposes only window chrome | Ask for `vision: true` / `screenOnly: true` and use screenshot-relative coordinates; automatic snapping is not available there |
 | No pointer in a fresh conversation | By design: it only shows during screen-operation calls | Send a request that actually invokes `cua_flow`; a fast `status` call can finish before you notice |
-| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.8.1 |
+| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.8.2 |
 | The skin never changes | It is fixed for one call; asking in chat does not change it | Finish the call and start a new screen-operation call; each new appearance is random |
 | My system mouse did not change | By design | The Shouzhuo pointer is an overlay that follows the call's output rhythm; it is not the system pointer |
 | Clicks miss in a Windows app | The view has only a title bar, or the point is over a text field | `observe` first and look for `AX*` controls; otherwise use screenshot coordinates; text fields do not snap — check `trace` for `snapped: true` |
@@ -296,7 +297,7 @@ npm test
 npm pack
 ```
 
-Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **199 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
+Tests use a simulated driver: they request no desktop permission, call no online model and need no old macOS benchmark scripts. On this source tree all **201 tests pass** (documentation links/packaging checks, client events, skin randomness and image validation, geometric snapping, batched `task` reads, AX-shell guidance, PTC protection, Mission contracts and properties, bounded state enumeration and minimized-window regressions). Passing `npm test` is not a real-desktop acceptance run; see [BUGS.md](../BUGS.md) for the host probes actually executed, measured facts and blockers. Start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 
@@ -306,4 +307,4 @@ Tests use a simulated driver: they request no desktop permission, call no online
 - The token-flow pointer reflects the recent visible-delta rate, not billed tokens, and cannot prove the server is still generating.
 - Screenshot targeting and AX snapping need a complete view and accurate provider geometry. Title-bar-only apps, text fields and canvases without AX are not snapped. **Do not present “screenshot + AX” as a universal dual guarantee.** Millimetre physical accuracy is not a promise of this plugin.
 - The voice panel is macOS-only.
-- This fork started from [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0 and is maintained as [chugou1/dsh-skydive](https://github.com/chugou1/dsh-skydive) (formerly `qq123443`). The original project credits ChatGPT's SkyDive and [Freefall](https://github.com/walidboulanouar/freefall). Its notice still applies: **for research and educational use only; commercial use is prohibited.** Third-party components and the six supplied skins keep their own terms.
+- This fork started from [howtomakeaname/dsh-skydive](https://github.com/howtomakeaname/dsh-skydive) 0.3.0 and is maintained as [chugou1/dsh-skydive](https://github.com/chugou1/dsh-skydive) (formerly `qq123443`). The original project credits ChatGPT's SkyDive and [Freefall](https://github.com/walidboulanouar/freefall). Its notice still applies to upstream-derived parts: **for research and educational use only; commercial use is prohibited.** Only the eight independently added source and test files explicitly listed in [NOTICE.md](../NOTICE.md) use the root [MIT licence](../LICENSE); the six original SVG skins use [CC BY 4.0](../assets/skins/ATTRIBUTION.md); the vendored cursor skill and its demo GIFs keep their [nested MIT licence](../skills/shouzhuo-cursor/LICENSE). These grants do not override upstream terms, other documentation or unconfirmed contributors' rights. See [NOTICE.md](../NOTICE.md) for the full scope and attribution items still to confirm.

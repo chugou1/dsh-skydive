@@ -99,7 +99,7 @@
 ## 7. 我想自己复现，从哪开始
 
 1. 先装好 Node.js 22+ 并拿到仓库代码，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-2. 运行 `npm test` 看当前源码树的 199 个测试是否全绿；测试不申请桌面权限、不访问网络。
+2. 运行 `npm test` 看当前源码树的 201 个测试是否全绿；测试不申请桌面权限、不访问网络。
 3. Windows 的真实硬件/桌面采集需要本机 DSH CUA provider 与一个 WinForm 夹具。`docs/windows-harness.mjs` 是入口，数据在 `docs/windows-benchmark.json`。
 4. 只对确定性计数感兴趣：运行 `node docs/task-read-benchmark.mjs`，看 5→3 的读取次数表。
 5. 指标怎么算：看 `test/docs.test.js` 中对 12 条记录重新求中位数并比对的断言，避免只改文档表格却对不上原始数据。

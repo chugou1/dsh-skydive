@@ -181,28 +181,31 @@ test('only screen-operation tool calls open the flow cursor; ordinary streamed t
   assert.match(h.view.pointer.attrs.transform, /^translate\(.+\) rotate\(.+\) scale\(.+\) translate\(-122 -70\)$/)
   assert.notEqual(h.view.glow.attrs.r, '22')
   assert.ok(Number(h.view.sparks[0].attrs['fill-opacity']) > 0.15)
-  assert.match(h.view.skin.attrs.href, /^data:image\/webp;base64,/)
+  assert.match(h.view.skin.attrs.href, /^data:image\/svg\+xml;base64,/)
   assert.ok(h.world.api.__flow.skins.some(skin => skin.id === h.engine.getState().skin))
   for (let i = 0; i < 40; i++) h.world.step(50)
   assert.equal(h.engine.getState().state, 'waiting')
   assert.ok(h.engine.getState().intensity < 0.05)
 })
 
-test('six embedded skins are valid WebP files and every appearance picks a fresh random one', () => {
+test('six embedded original SVG skins match their CC BY 4.0 sources and every appearance picks a fresh random one', () => {
   const world = load()
   const skins = world.api.__flow.skins
   assert.equal(skins.length, 6)
   assert.equal(new Set(skins.map(skin => skin.id)).size, 6)
   for (const skin of skins) {
-    assert.match(skin.src, /^data:image\/webp;base64,/)
+    assert.match(skin.src, /^data:image\/svg\+xml;base64,/)
     const bytes = Buffer.from(skin.src.split(',')[1], 'base64')
-    assert.ok(bytes.length > 80_000)
-    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF')
-    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP')
+    const markup = bytes.toString('utf8')
+    assert.ok(bytes.length > 500)
+    assert.equal(markup, readFileSync(new URL(`../assets/skins/${skin.id}.svg`, import.meta.url), 'utf8').trim())
+    assert.match(markup, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 512 512"/)
+    assert.ok(!/<script\b|href="(?:https?:|\/\/)/i.test(markup), 'skin must be self-contained')
+    assert.ok(readFileSync(new URL('../assets/skins/ATTRIBUTION.md', import.meta.url), 'utf8').includes('CC BY 4.0'))
   }
   const picks = [0, 0, 0.7, 0.7, 0.4]
   const h = harness({ random: () => picks.shift() ?? 0 })
-  const expected = ['daqiao', 'daji-xindong', 'xiaoqiao-puppy', 'dolia', 'daji-matcha']
+  const expected = ['cinnabar', 'celadon', 'indigo', 'tide', 'pine']
   for (let i = 0; i < expected.length; i++) {
     h.push(call('cua_flow', {}, `skin-${i}`))
     h.world.step()

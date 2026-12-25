@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">月白 · 霜星尾迹光标</title>
+  <defs>
+    <linearGradient id="body" x1="122" y1="70" x2="400" y2="458" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/><stop offset=".42" stop-color="#c0d3eb"/><stop offset="1" stop-color="#738daf"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#e8f5ff" stop-opacity=".52"/><stop offset="1" stop-color="#e8f5ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="170" cy="150" r="160" fill="url(#halo)"/>
+  <g fill="none" stroke="#f3f8ff" stroke-width="3" stroke-linecap="round" opacity=".95"><path d="M430 181v32M417 189l26 16M443 189l-26 16"/><path d="M463 223v16M456 227l14 8M470 227l-14 8"/></g>
+  <path d="M122 70 390 285 270 310 342 430 290 458 220 338 122 410Z" fill="url(#body)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M151 102 365 269 275 287M167 132 286 384" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".52"/>
+</svg>

@@ -14,7 +14,7 @@ const read = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, 
 test('package identity, DSH patch and install instructions agree', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.name, name)
-  assert.equal(manifest.version, '0.8.1')
+  assert.equal(manifest.version, '0.8.2')
   assert.equal(manifest.author, 'chugou1')
   assert.equal(manifest.repository.url, 'git+https://github.com/chugou1/dsh-skydive.git')
   assert.equal(manifest.homepage, 'https://github.com/chugou1/dsh-skydive#readme')
@@ -43,6 +43,40 @@ test('package identity, DSH patch and install instructions agree', () => {
   for (const file of ['CONTRIBUTING.md', 'docs/INVARIANTS.md']) {
     assert.ok(!read(file).includes('github.com/qq123443/'), file + ' canonical links')
   }
+})
+
+test('licences and package metadata state the project boundaries', () => {
+  const manifest = JSON.parse(read('package.json'))
+  const licence = read('LICENSE')
+  const notice = read('NOTICE.md')
+  assert.equal(manifest.license, 'SEE LICENSE IN NOTICE.md')
+  assert.ok(licence.startsWith('MIT License — applies only to the original contributions identified in NOTICE.md.'))
+  assert.ok(licence.includes('Copyright (c) 2026 chugou1 and the original contributors'))
+  assert.ok(licence.includes('Permission is hereby granted, free of charge'))
+  assert.ok(licence.includes('THE SOFTWARE IS PROVIDED "AS IS"'))
+  assert.ok(notice.includes('根 MIT 不覆盖这些部分'))
+  assert.ok(notice.includes('仅供研究与学习，不得用于任何商业用途'))
+  assert.ok(notice.includes('[assets/skins](assets/skins/ATTRIBUTION.md)'))
+  for (const file of ['src/client.js', 'src/inline.js', 'src/mission.js', 'src/windows.js',
+    'test/client.test.js', 'test/mission-properties.test.js', 'test/mission.test.js', 'test/windows.test.js']) {
+    assert.ok(notice.includes('`' + file + '`'), file + ' must be in the scoped licence list')
+  }
+  assert.ok(notice.includes('GuoKe'))
+  for (const entry of ['LICENSE', 'NOTICE.md', 'assets']) assert.ok(manifest.files.includes(entry), entry)
+  assert.ok(read('skills/shouzhuo-cursor/LICENSE').includes('MIT License'))
+})
+
+test('retired third-party skins are absent from the current client', () => {
+  const client = read('src/client.js')
+  assert.ok(!client.includes('data:image/webp;base64,'))
+  assert.ok(!client.includes('const OUTER_D =') && !client.includes('const INNER_D ='))
+  for (const retired of ['daqiao', 'daji-xindong', 'daji-matcha', 'xiaoqiao-swan', 'xiaoqiao-puppy', 'dolia']) {
+    assert.ok(!new RegExp("id=\\\\?" + retired + "[,'\\\"]").test(client), retired)
+  }
+  const attribution = read('assets/skins/ATTRIBUTION.md')
+  assert.ok(attribution.includes('CC BY 4.0'))
+  assert.ok(attribution.includes('https://creativecommons.org/licenses/by/4.0/'))
+  assert.ok(attribution.includes('Copyright 2026 chugou1'))
 })
 
 test('multiline examples and individual command samples match the public grammar', () => {

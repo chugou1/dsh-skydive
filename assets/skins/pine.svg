@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">松烟 · 松针尾迹光标</title>
+  <defs>
+    <linearGradient id="body" x1="122" y1="70" x2="400" y2="458" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#eef6b9"/><stop offset=".42" stop-color="#90ad5b"/><stop offset="1" stop-color="#3e5945"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop stop-color="#c5e18b" stop-opacity=".36"/><stop offset="1" stop-color="#c5e18b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="170" cy="150" r="160" fill="url(#halo)"/>
+  <g fill="#d9f4a4" opacity=".9"><path d="M424 198q13-8 22-2-13 9-22 2Z"/><path d="M449 228q14-5 20 3-14 4-20-3Z"/><path d="M460 195q11-13 19-13-5 14-19 13Z"/></g>
+  <path d="M122 70 390 285 270 310 342 430 290 458 220 338 122 410Z" fill="url(#body)" stroke="#f6ffdd" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M151 102 365 269 275 287M167 132 286 384" fill="none" stroke="#ffffeb" stroke-width="5" stroke-linecap="round" opacity=".42"/>
+</svg>
