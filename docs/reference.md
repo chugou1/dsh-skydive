@@ -3,7 +3,7 @@
 [首页](../README.md) · [安装](installation.md) · [操作示例](usage.md) · [配置](configuration.md) · [语音](voice.md)
 
 > **先看哪一页？** 第一次用，先读 [操作示例](usage.md)，照着做一遍；这一页像“字典”，你遇到不认识的参数、返回值和错误时回来查。
-> 版本以 **0.7.0** 为准。Windows 的实测数字与复现方法见 [BENCHMARK.md](../BENCHMARK.md)；流式光标、守拙技能和点击吸附见 [token-flow.md](token-flow.md)；六款皮肤和出处见 [skins.md](skins.md)。
+> 版本以 **0.8.0** 为准。Windows 的实测数字与复现方法见 [BENCHMARK.md](../BENCHMARK.md)；流式光标、守拙技能和点击吸附见 [token-flow.md](token-flow.md)；六款皮肤和出处见 [skins.md](skins.md)。
 
 ## 0. 先查这一张表
 

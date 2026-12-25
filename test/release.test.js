@@ -14,10 +14,13 @@ const read = file => readFileSync(new URL(file, root), 'utf8').replace(/\r\n/g, 
 test('package identity, DSH patch and install instructions agree', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.equal(manifest.name, name)
-  assert.equal(manifest.version, '0.7.0')
-  assert.equal(manifest.author, 'qq123443')
-  assert.equal(manifest.repository.url, 'git+https://github.com/qq123443/dsh-skydive.git')
-  assert.equal(manifest.homepage, 'https://github.com/qq123443/dsh-skydive#readme')
+  assert.equal(manifest.version, '0.8.0')
+  assert.equal(manifest.author, 'chugou1')
+  assert.equal(manifest.repository.url, 'git+https://github.com/chugou1/dsh-skydive.git')
+  assert.equal(manifest.homepage, 'https://github.com/chugou1/dsh-skydive#readme')
+  assert.equal(manifest.bugs.url, 'https://github.com/chugou1/dsh-skydive/issues')
+  assert.ok(manifest.files.includes('CHANGELOG.md'))
+  assert.ok(read('CHANGELOG.md').includes('## 0.8.0'))
   assert.ok(read(manifest.dsh.bundle.patch).includes('name: ' + name))
   assert.ok(!existsSync(new URL('bench/', root)))
   assert.deepEqual(Object.keys(manifest.scripts), ['test'])
@@ -29,6 +32,17 @@ test('package identity, DSH patch and install instructions agree', () => {
     }
   }
   assert.ok(read('docs/installation.md').includes(manifest.version))
+  assert.ok(read('README.md').includes(`**${manifest.version}**`), 'README.md current version')
+  assert.ok(read('README.md').includes(`确认插件是 ${manifest.version}`), 'README.md troubleshooting version')
+  assert.ok(read('docs/README.en.md').includes(`**${manifest.version}**`), 'English current version')
+  assert.ok(read('docs/README.en.md').includes(`confirm version ${manifest.version}`), 'English troubleshooting version')
+  for (const file of ['docs/reference.md', 'docs/skins.md']) {
+    assert.ok(read(file).includes(manifest.version), file + ' current version')
+  }
+  assert.ok(!JSON.stringify(manifest).includes('qq123443'), 'manifest navigation metadata must use the canonical account')
+  for (const file of ['CONTRIBUTING.md', 'docs/INVARIANTS.md']) {
+    assert.ok(!read(file).includes('github.com/qq123443/'), file + ' canonical links')
+  }
 })
 
 test('multiline examples and individual command samples match the public grammar', () => {

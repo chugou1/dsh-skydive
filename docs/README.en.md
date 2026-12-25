@@ -1,6 +1,6 @@
 # <img src="../icon.svg" alt="" width="30" height="30"> DSH Skydive
 
-**Computer-use acceleration for DeepSeek Harness.** Current version: **0.7.0** · **199 / 199 automated tests passing** on this source tree.
+**Computer-use acceleration for DeepSeek Harness.** Current version: **0.8.0** · **199 / 199 automated tests passing** on this source tree.
 
 > This README is written for someone who has never installed a DSH plugin before.
 > You only need to copy, paste and press Enter. Every step tells you what success looks like.
@@ -259,7 +259,7 @@ A separate pure-function A/B run on 2026-12-26 used the same synthetic 1,200-row
 | It returns `ptc` | The current preset is not the standard one | See [program preset](configuration.md#程序预设), or start a new conversation with the standard preset |
 | Windows controls cannot be read, or `axEmpty: true` | The app paints its own UI and exposes only window chrome | Ask for `vision: true` / `screenOnly: true` and use screenshot-relative coordinates; automatic snapping is not available there |
 | No pointer in a fresh conversation | By design: it only shows during screen-operation calls | Send a request that actually invokes `cua_flow`; a fast `status` call can finish before you notice |
-| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.7.0 |
+| An old pointer lingers during ordinary chat | The page is running the old bundle, or the plugin is outdated | Fully quit/reopen DSH or reload the page; confirm version 0.8.0 |
 | The skin never changes | It is fixed for one call; asking in chat does not change it | Finish the call and start a new screen-operation call; each new appearance is random |
 | My system mouse did not change | By design | The Shouzhuo pointer is an overlay that follows the call's output rhythm; it is not the system pointer |
 | Clicks miss in a Windows app | The view has only a title bar, or the point is over a text field | `observe` first and look for `AX*` controls; otherwise use screenshot coordinates; text fields do not snap — check `trace` for `snapped: true` |

@@ -11,7 +11,7 @@
 打开终端（Windows 可用 PowerShell），依次执行：
 
 ```sh
-git clone https://github.com/qq123443/dsh-skydive.git
+git clone https://github.com/chugou1/dsh-skydive.git
 cd dsh-skydive
 npm test
 npm pack --dry-run
@@ -21,7 +21,7 @@ npm pack --dry-run
 
 - `git clone`：把代码下载到本机。网络慢可以多等一会。
 - `cd dsh-skydive`：进入下载好的文件夹。
-- `npm test`：跑全部测试。预期 191 个通过，0 个失败；不用桌面权限，不用联网，也不会调用模型。
+- `npm test`：跑全部测试。预期 199 个通过，0 个失败；不用桌面权限，不用联网，也不会调用模型。
 - `npm pack --dry-run`：演练“发布时会打包哪些文件”，不会真的发布。
 
 > 如果 `npm test` 找不到命令：先确认 `node --version` 显示 ≥ 22。Windows 上如果 `npm` 的 `.cmd` 受策略限制，可改用 `node node_modules/npm/bin/npm-cli.js test`，或用 DSH 自带的 Node。
@@ -32,7 +32,7 @@ npm pack --dry-run
 
 - 文档里的 `json` 代码块会被 `test/docs.test.js` 和 `test/release.test.js` **真的解析**；写错逗号或用了不存在的 op，测试会当场报错。
 - 相对链接不能写坏；锚点（`#` 后面那段）要对得上标题。**改标题就会让旧链接失效**，改完记得全仓库搜一下。
-- 别只改一处说法：同一个数字/版本（比如 191 个测试、0.7.0 的六款皮肤）在多个文档都有出现，一起改。
+- 别只改一处说法：同一个数字/版本（比如 199 个测试、0.8.0 的当前版本声明）在多个文档都有出现，一起改。带版本标题的历史记录保持原样。
 - 改完至少运行 `npm test`。想快一点可以只跑 `node --test test/docs.test.js`，但提交前跑全套。
 
 ## 2. 代码地图：想改哪里，先点哪里
@@ -47,7 +47,7 @@ npm pack --dry-run
 | 控件重定位、表格和文档校验 | [src/controls.js](src/controls.js) · [src/table.js](src/table.js) · [src/paragraphs.js](src/paragraphs.js) |
 | 单步优化和程序预设 | [src/single.js](src/single.js) · [src/snapshot.js](src/snapshot.js) · [src/ptc.js](src/ptc.js) |
 | 本地语音与配置 | [语音入口](src/voice/session.js) · [覆盖配置](profiles/pointer-macos.yml) |
-| 测试 | [单元测试](https://github.com/qq123443/dsh-skydive/tree/main/test) · [Windows 实测数据](docs/windows-benchmark.json) |
+| 测试 | [单元测试](https://github.com/chugou1/dsh-skydive/tree/main/test) · [Windows 实测数据](docs/windows-benchmark.json) |
 
 ### 如果你要改执行器，请记住这几类反例
 
@@ -74,7 +74,7 @@ Windows 相关测试在 `test/windows.test.js`，覆盖 UI Automation 角色归�
 
 ## 4. 提一个“别人能照着复现”的 Issue
 
-去 [Issues](https://github.com/qq123443/dsh-skydive/issues) 新建，按模板填。最少要有：
+去 [Issues](https://github.com/chugou1/dsh-skydive/issues) 新建，按模板填。最少要有：
 
 - 插件版本或提交号；
 - DSH 的版本和入口（Desktop 或 Web）；

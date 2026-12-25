@@ -1,6 +1,6 @@
 # 不变量、证明与反例：为什么它不会“偷偷多点一下”
 
-[返回首页](../README.md) · [Windows 实测](../BENCHMARK.md) · [测试目录](https://github.com/qq123443/dsh-skydive/tree/main/test)
+[返回首页](../README.md) · [Windows 实测](../BENCHMARK.md) · [测试目录](https://github.com/chugou1/dsh-skydive/tree/main/test)
 
 > **这页是给想验证“它凭什么”的人看的。** 如果你只是第一次使用，可以先看[安装](installation.md)和[操作示例](usage.md)，回头再来。
 > 这里说的“不变量”就是：**不管发生什么异常，代码都不应该违反的一条规矩**。我们不只说“我保证”，还把天真实现会踩的坑写成测试，全部能重跑。
